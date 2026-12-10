@@ -1,33 +1,54 @@
+import { Platform } from "react-native";
+
 export const colors = {
-  // Brand Colors
-  primary: "#08A9F5",     // Primary Blue
-  primaryDark: "#0071AB", // Accessible Blue (WCAG AA > 4.5:1 with white text)
-  primaryHover: "#005F91", // Accessible Hover/Pressed Blue
-  primaryBright: "#19B5FF", // Bright Blue
-  secondary: "#14B8A6",   // Teal
-  accent: "#FF7A00",      // Primary Orange
-  accentHover: "#E96800", // Orange Hover/Pressed
-  
+  // Brand Colors (Premium Light Travel & Logistics Design System)
+  primary: "#0D47A1",      // Primary Blue
+  primaryDark: "#0B3A84",  // Deep Pressed Blue
+  primaryHover: "#0A3375", // Accessible Hover/Pressed Blue
+  primaryBright: "#0EA5E9", // Sky Blue
+  navy: "#0B192C",         // Navy
+  skyBlue: "#0EA5E9",      // Sky Blue
+  secondary: "#0EA5E9",    // Accent Sky Blue
+  accent: "#0D47A1",       // Primary Action Blue
+  accentHover: "#0B3A84",
+
   // Backgrounds & Surfaces
-  background: "#08111F",  // Background
-  surface: "#0F1B29",     // Primary Surface
-  surfaceAlt: "#142334",  // Secondary Surface
-  
+  background: "#F8FAFC",   // App Background
+  surface: "#FFFFFF",      // Card Background
+  surfaceAlt: "#F1F5F9",   // Subtle Secondary Surface
+  primarySoft: "#EFF6FF",  // Soft Blue Tint for Icons/Badges
+
   // Text
-  text: "#FFFFFF",        // Primary Text
-  textMuted: "#B8C4D1",   // Secondary Text
-  textLight: "#8A98A8",   // Muted Text
-  textHighlight: "#FFB866", // Price highlight
+  text: "#0F172A",         // Primary Text
+  textMuted: "#64748B",    // Secondary Text
+  textLight: "#94A3B8",    // Muted / Placeholder Text
+  textHighlight: "#0D47A1", // Price / Highlight Blue
 
   // Borders & Lines
-  line: "#25364A",        // Card Border
-  lineLight: "#25364A",
-  lineFocus: "#08A9F5",
+  line: "#E2E8F0",         // Card Border
+  lineLight: "#F1F5F9",
+  lineFocus: "#0D47A1",
 
   // Status & Feedback Colors
-  success: "#22C55E",
-  warning: "#F59E0B",
-  danger: "#EF4444",
+  success: "#16A34A",
+  successBg: "#F0FDF4",
+  successBorder: "#BBF7D0",
+  successText: "#15803D",
+
+  warning: "#D97706",
+  warningBg: "#FFFBEB",
+  warningBorder: "#FDE68A",
+  warningText: "#B45309",
+
+  danger: "#DC2626",
+  dangerBg: "#FEF2F2",
+  dangerBorder: "#FECACA",
+  dangerText: "#B91C1C",
+
+  info: "#0EA5E9",
+  infoBg: "#EFF6FF",
+  infoBorder: "#BFDBFE",
+  infoText: "#1D4ED8",
 
   white: "#FFFFFF",
   black: "#000000"
@@ -59,7 +80,7 @@ export const typography = {
   body: {
     fontSize: 14,
     fontWeight: "400",
-    color: colors.textLight,
+    color: colors.textMuted,
     lineHeight: 20
   },
   bodyBold: {
@@ -95,50 +116,48 @@ export const spacing = {
 };
 
 export const radius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
   pill: 9999
 };
-
-import { Platform } from "react-native";
 
 export const shadows = {
   soft: Platform.select({
     web: {
-      boxShadow: "0 2px 6px rgba(0, 0, 0, 0.15)"
+      boxShadow: "0 2px 8px rgba(15, 23, 42, 0.06)"
     },
     default: {
-      shadowColor: "#000000",
+      shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 6,
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
       elevation: 2
     }
   }),
   card: Platform.select({
     web: {
-      boxShadow: "0 4px 8px rgba(0, 0, 0, 0.25)"
+      boxShadow: "0 6px 16px rgba(15, 23, 42, 0.08)"
     },
     default: {
-      shadowColor: "#000000",
+      shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
-      shadowRadius: 8,
+      shadowOpacity: 0.08,
+      shadowRadius: 12,
       elevation: 4
     }
   }),
   elevated: Platform.select({
     web: {
-      boxShadow: "0 8px 14px rgba(0, 0, 0, 0.35)"
+      boxShadow: "0 12px 24px rgba(15, 23, 42, 0.12)"
     },
     default: {
-      shadowColor: "#000000",
+      shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.35,
-      shadowRadius: 14,
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
       elevation: 6
     }
   })

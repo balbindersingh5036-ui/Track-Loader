@@ -36,7 +36,10 @@ export default function AppNavigator() {
           color: colors.text
         },
         headerShadowVisible: false,
-        headerBackTitleVisible: false
+        headerBackTitleVisible: false,
+        contentStyle: {
+          backgroundColor: colors.background
+        }
       }}
     >
       <Stack.Screen

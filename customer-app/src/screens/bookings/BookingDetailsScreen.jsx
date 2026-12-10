@@ -340,7 +340,29 @@ export default function BookingDetailsScreen({ route, navigation }) {
       <Card>
         <View style={styles.sectionTitleRow}>
           <Text style={styles.sectionTitle}>Route</Text>
-          <Ionicons name="map-outline" size={16} color={colors.primary} />
+          <Pressable
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              backgroundColor: colors.primarySoft,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 8
+            }}
+            onPress={() =>
+              navigation.navigate("BookingLocation", {
+                viewOnly: true,
+                pickup: booking.pickup,
+                drop: booking.drop,
+                vehicleType: booking.vehicleType,
+                serviceCategory: booking.serviceCategory
+              })
+            }
+          >
+            <Ionicons name="map-outline" size={14} color={colors.primary} />
+            <Text style={{ fontSize: 12, fontWeight: "700", color: colors.primary }}>View Route</Text>
+          </Pressable>
         </View>
 
         <View style={styles.routeBox}>

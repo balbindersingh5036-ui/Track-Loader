@@ -34,9 +34,9 @@ export default function BottomNavigator() {
           paddingTop: 8,
           elevation: 8,
           shadowColor: "#0F172A",
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 6
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -80,21 +80,21 @@ export default function BottomNavigator() {
           tabBarLabel: "Book",
           tabBarIcon: ({ color }) => (
             <View style={{
-              backgroundColor: colors.accent,
+              backgroundColor: colors.primary,
               width: 50,
               height: 50,
               borderRadius: 25,
               alignItems: "center",
               justifyContent: "center",
               marginBottom: Platform.OS === "ios" ? 0 : 20, // push up slightly on android to prevent clipping
-              shadowColor: colors.accent,
+              shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.4,
-              shadowRadius: 5,
+              shadowOpacity: 0.3,
+              shadowRadius: 6,
               elevation: 5,
               top: Platform.OS === "ios" ? -8 : 0 // visually center on iOS
             }}>
-              <MaterialCommunityIcons name="truck-fast" size={26} color={colors.text} />
+              <MaterialCommunityIcons name="truck-fast" size={24} color={colors.white} />
             </View>
           )
         }}

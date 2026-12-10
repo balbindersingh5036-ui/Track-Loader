@@ -351,7 +351,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.line,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     gap: 10
   },
@@ -372,10 +372,10 @@ export const styles = StyleSheet.create({
   button: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: 50,
+    borderRadius: 14,
     paddingHorizontal: 18,
-    backgroundColor: colors.primaryDark || "#0071AB"
+    backgroundColor: colors.primary
   },
   buttonInner: {
     flexDirection: "row",
@@ -435,7 +435,7 @@ export const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: colors.textLight,
+    color: colors.text,
     fontSize: 15,
     paddingVertical: 8
   },

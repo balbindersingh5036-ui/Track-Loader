@@ -1017,7 +1017,9 @@ export default function App() {
 
       {/* CONTENT */}
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80, gap: 12 }}
+        nestedScrollEnabled={true}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 84, gap: 12 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         {error ? (
@@ -2551,6 +2553,8 @@ export default function App() {
         bottom: 0,
         left: 0,
         right: 0,
+        zIndex: 10,
+        elevation: 10,
         backgroundColor: colors.bg,
         borderTopWidth: 1,
         borderColor: colors.border,

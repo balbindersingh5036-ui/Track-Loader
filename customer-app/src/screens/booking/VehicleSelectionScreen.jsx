@@ -12,6 +12,7 @@ import {
   formatVehicleCategory,
   SERVICE_CATEGORIES,
   SERVICE_CATEGORY_LABELS,
+  VEHICLE_TYPES_BY_CATEGORY,
   isEVVehicle,
   getVehicleCategoryLabel,
   isPassengerCategory,
@@ -314,32 +315,72 @@ export default function VehicleSelectionScreen({ route, navigation }) {
 
       {error ? <Notice message={error} /> : null}
 
-      {/* TRIP METRICS BANNER */}
-      {distanceKm ? (
-        <View style={styles.metricsBanner}>
-          <View style={styles.metricItem}>
-            <Ionicons name="navigate-outline" size={15} color={colors.primary} />
-            <Text style={styles.metricText}>Road Distance: <Text style={styles.metricBold}>{distanceKm} km</Text></Text>
-          </View>
-          <View style={styles.metricDivider} />
-          {isPassengerFlow ? (
-            <View style={styles.metricItem}>
-              <Ionicons name="people-outline" size={15} color={colors.primary} />
-              <Text style={styles.metricText}>Passengers: <Text style={styles.metricBold}>{passengerCount} Person{passengerCount > 1 ? "s" : ""}</Text></Text>
-            </View>
-          ) : (
-            <View style={styles.metricItem}>
-              <Ionicons name="cube-outline" size={15} color={colors.primary} />
-              <Text style={styles.metricText}>Cargo: <Text style={styles.metricBold}>{weightObj?.value} {weightObj?.unit}</Text></Text>
-            </View>
-          )}
+      {/* COMPACT ROUTE SUMMARY CARD (No Map) */}
+      <View style={[styles.routeSummaryCard, shadows.soft]}>
+        <View style={styles.routeSummaryHeader}>
+          <Text style={styles.routeSummaryTitle}>Route Summary</Text>
+          <Pressable
+            style={styles.editRouteBtn}
+            onPress={() =>
+              navigation.navigate("BookingLocation", {
+                ...route.params,
+                returnTo: "BookingVehicle",
+                selectionMode: "pickup"
+              })
+            }
+          >
+            <Ionicons name="create-outline" size={14} color={colors.primary} />
+            <Text style={styles.editRouteText}>Edit</Text>
+          </Pressable>
         </View>
-      ) : (
-        <Notice
-          type="error"
-          message="Road distance is 0 or could not be determined. Please go back to the Route screen and re-select your pickup and drop locations."
-        />
-      )}
+
+        <View style={styles.routeAddressList}>
+          <View style={styles.routeAddressRow}>
+            <View style={styles.routeDotPickup} />
+            <Text style={styles.routeAddressText} numberOfLines={1}>
+              {route.params?.pickup?.address || "Pickup Location"}
+            </Text>
+          </View>
+          <View style={styles.routeAddressRow}>
+            <Ionicons name="location" size={13} color={colors.danger} />
+            <Text style={styles.routeAddressText} numberOfLines={1}>
+              {route.params?.drop?.address || "Drop Location"}
+            </Text>
+          </View>
+        </View>
+
+        {distanceKm ? (
+          <View style={styles.metricsBanner}>
+            <View style={styles.metricItem}>
+              <Ionicons name="navigate-outline" size={15} color={colors.primary} />
+              <Text style={styles.metricText}>
+                Distance: <Text style={styles.metricBold}>{distanceKm} km</Text>
+              </Text>
+            </View>
+            <View style={styles.metricDivider} />
+            {isPassengerFlow ? (
+              <View style={styles.metricItem}>
+                <Ionicons name="people-outline" size={15} color={colors.primary} />
+                <Text style={styles.metricText}>
+                  Passengers: <Text style={styles.metricBold}>{passengerCount} Person{passengerCount > 1 ? "s" : ""}</Text>
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.metricItem}>
+                <Ionicons name="cube-outline" size={15} color={colors.primary} />
+                <Text style={styles.metricText}>
+                  Cargo: <Text style={styles.metricBold}>{weightObj?.value} {weightObj?.unit}</Text>
+                </Text>
+              </View>
+            )}
+          </View>
+        ) : (
+          <Notice
+            type="error"
+            message="Road distance is 0 or could not be determined. Tap Edit above to re-select your pickup and drop locations."
+          />
+        )}
+      </View>
 
       {/* CATEGORY SELECTOR TABS */}
       <View style={styles.categoryTabRow}>
@@ -483,10 +524,23 @@ export default function VehicleSelectionScreen({ route, navigation }) {
                         <Text style={styles.capacityText}>
                           {formatCapacity(vehicle)}
                         </Text>
-                        {isTaxi && vehicle.isAirConditioned !== undefined && (
-                          <Text style={[styles.capacityText, { color: vehicle.isAirConditioned ? "#0284c7" : colors.textMuted, fontWeight: "600" }]}>
-                            · {vehicle.isAirConditioned ? "AC" : "Non-AC"}
-                          </Text>
+                        {vehicleIsPassenger ? (
+                          <>
+                            <Text style={[styles.capacityText, { color: vehicle.isAirConditioned ? colors.skyBlue : colors.textMuted, fontWeight: "600" }]}>
+                              · {vehicle.isAirConditioned ? "AC" : "Non-AC"}
+                            </Text>
+                            {vehicle.fuelType ? (
+                              <Text style={[styles.capacityText, { textTransform: "capitalize" }]}>
+                                · {vehicle.fuelType}
+                              </Text>
+                            ) : null}
+                          </>
+                        ) : (
+                          vehicle.bodyType ? (
+                            <Text style={[styles.capacityText, { textTransform: "capitalize" }]}>
+                              · {vehicle.bodyType} Body
+                            </Text>
+                          ) : null
                         )}
                       </View>
                     </View>
@@ -594,14 +648,71 @@ const styles = StyleSheet.create({
   stepLineDone: {
     backgroundColor: colors.primaryDark || "#0071AB"
   },
+  routeSummaryCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    gap: 10,
+    marginBottom: 14
+  },
+  routeSummaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between"
+  },
+  routeSummaryTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: colors.text,
+    textTransform: "uppercase",
+    letterSpacing: 0.4
+  },
+  editRouteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8
+  },
+  editRouteText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.primary
+  },
+  routeAddressList: {
+    gap: 6
+  },
+  routeAddressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  routeDotPickup: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+    marginLeft: 1.5
+  },
+  routeAddressText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.text,
+    flex: 1
+  },
   metricsBanner: {
     flexDirection: "row",
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.background,
     borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
+    padding: 10,
     alignItems: "center",
-    justifyContent: "space-around"
+    justifyContent: "space-around",
+    borderWidth: 1,
+    borderColor: colors.line
   },
   metricItem: {
     flexDirection: "row",
@@ -661,7 +772,7 @@ const styles = StyleSheet.create({
   },
   selectedVehicleCard: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceAlt
+    backgroundColor: colors.primarySoft
   },
   cardHeader: {
     flexDirection: "row",

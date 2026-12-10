@@ -24,19 +24,40 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
   const flatListRef = useRef(null);
   const currentIndexRef = useRef(1);
   const timerRef = useRef(null);
-  
-  // Ref for web tracking
+  const isDraggingRef = useRef(false);
+
+  // Refs for timeout cleanup
   const webTimeoutRef = useRef(null);
+  const nativeTimeoutRef = useRef(null);
+  const initTimeoutRef = useRef(null);
 
   const bannerHeight = useMemo(() => calculateBannerHeight(layoutWidth), [layoutWidth]);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (webTimeoutRef.current) {
+      clearTimeout(webTimeoutRef.current);
+      webTimeoutRef.current = null;
+    }
+    if (nativeTimeoutRef.current) {
+      clearTimeout(nativeTimeoutRef.current);
+      nativeTimeoutRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     fetchBanners();
     return () => {
       clearTimer();
-      if (webTimeoutRef.current) clearTimeout(webTimeoutRef.current);
+      if (initTimeoutRef.current) {
+        clearTimeout(initTimeoutRef.current);
+        initTimeoutRef.current = null;
+      }
     };
-  }, [audience]);
+  }, [audience, clearTimer]);
 
   const fetchBanners = async () => {
     try {
@@ -56,13 +77,6 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
       console.warn('Failed to fetch banners', err);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const clearTimer = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
     }
   };
 
@@ -91,7 +105,8 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
       setRealIndex(0);
       setWebActiveIndex(1);
       if (Platform.OS !== 'web') {
-        setTimeout(() => scrollToIndexNative(1, false), 100);
+        if (initTimeoutRef.current) clearTimeout(initTimeoutRef.current);
+        initTimeoutRef.current = setTimeout(() => scrollToIndexNative(1, false), 100);
       }
     } else if (extendedBanners.length === 1) {
       currentIndexRef.current = 0;
@@ -102,9 +117,10 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
 
   const startAutoSlide = useCallback(() => {
     clearTimer();
-    if (banners.length <= 1 || layoutWidth <= 0) return;
+    if (banners.length <= 1 || layoutWidth <= 0 || isDraggingRef.current) return;
 
     timerRef.current = setInterval(() => {
+      if (isDraggingRef.current) return;
       const N = banners.length;
       let nextIndex = currentIndexRef.current + 1;
       
@@ -129,8 +145,9 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
         scrollToIndexNative(nextIndex, true);
         if (nextIndex === N + 1) {
           setRealIndex(0);
-          setTimeout(() => {
-            if (flatListRef.current) {
+          if (nativeTimeoutRef.current) clearTimeout(nativeTimeoutRef.current);
+          nativeTimeoutRef.current = setTimeout(() => {
+            if (flatListRef.current && !isDraggingRef.current) {
               scrollToIndexNative(1, false);
               currentIndexRef.current = 1;
               setRealIndex(0);
@@ -142,14 +159,25 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
         }
       }
     }, 3500);
-  }, [banners.length, layoutWidth, scrollToIndexNative]);
+  }, [banners.length, layoutWidth, scrollToIndexNative, clearTimer]);
 
   useEffect(() => {
     startAutoSlide();
     return () => clearTimer();
-  }, [startAutoSlide]);
+  }, [startAutoSlide, clearTimer]);
+
+  const handleScrollBeginDrag = () => {
+    isDraggingRef.current = true;
+    clearTimer();
+  };
+
+  const handleScrollEndDrag = () => {
+    isDraggingRef.current = false;
+    startAutoSlide();
+  };
 
   const handleMomentumScrollEnd = (event) => {
+    isDraggingRef.current = false;
     if (layoutWidth <= 0) return;
     const offsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(offsetX / layoutWidth);
@@ -206,6 +234,43 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
 
   if (banners.length === 0) return fallback;
 
+  const renderBannerSlide = (item, index, isWeb) => {
+    const isOffscreenWeb = isWeb && index !== webActiveIndex;
+    const slideContent = (
+      <View style={[styles.bannerCard, { height: bannerHeight }]}>
+        <Image
+          source={{ uri: item.imageUrl }}
+          style={[styles.bannerImage, { pointerEvents: "none" }]}
+          resizeMode={resolveBannerResizeMode(item)}
+        />
+      </View>
+    );
+
+    const slideStyle = [
+      styles.bannerWrapper,
+      { width: layoutWidth, height: bannerHeight },
+      isOffscreenWeb ? { pointerEvents: "none" } : null
+    ];
+
+    if (item.ctaAction) {
+      return (
+        <Pressable
+          key={item.uniqueKey + index}
+          style={slideStyle}
+          onPress={() => handlePress(item.ctaAction)}
+        >
+          {slideContent}
+        </Pressable>
+      );
+    }
+
+    return (
+      <View key={item.uniqueKey + index} style={slideStyle}>
+        {slideContent}
+      </View>
+    );
+  };
+
   return (
     <View 
       style={styles.container} 
@@ -217,44 +282,35 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
       }}
     >
       {Platform.OS === 'web' ? (
-        <View style={{ width: layoutWidth, overflow: 'hidden', alignSelf: 'center' }}>
+        <View style={{ width: layoutWidth, height: bannerHeight, overflow: 'hidden', alignSelf: 'center' }}>
           <View 
             style={{ 
               flexDirection: 'row', 
               width: layoutWidth * extendedBanners.length,
+              height: bannerHeight,
               transform: [{ translateX: -webActiveIndex * layoutWidth }],
               transitionProperty: 'transform',
               transitionDuration: isWebAnimating ? '500ms' : '0ms',
               transitionTimingFunction: 'ease-in-out'
             }}
           >
-            {extendedBanners.map((item, index) => (
-              <Pressable 
-                key={item.uniqueKey + index}
-                style={[styles.bannerWrapper, { width: layoutWidth }]} 
-                onPress={() => handlePress(item.ctaAction)}
-              >
-                <View style={[styles.bannerCard, { height: bannerHeight }]}>
-                  <Image
-                    source={{ uri: item.imageUrl }}
-                    style={styles.bannerImage}
-                    resizeMode={resolveBannerResizeMode(item)}
-                  />
-                </View>
-              </Pressable>
-            ))}
+            {extendedBanners.map((item, index) => renderBannerSlide(item, index, true))}
           </View>
         </View>
       ) : (
         <FlatList
           ref={flatListRef}
+          style={{ width: layoutWidth, height: bannerHeight, flexGrow: 0 }}
           data={extendedBanners}
           keyExtractor={(item, idx) => item.uniqueKey + idx}
           horizontal
           pagingEnabled
+          nestedScrollEnabled={true}
+          directionalLockEnabled={true}
           showsHorizontalScrollIndicator={false}
           bounces={false}
-          onScrollBeginDrag={clearTimer}
+          onScrollBeginDrag={handleScrollBeginDrag}
+          onScrollEndDrag={handleScrollEndDrag}
           onMomentumScrollEnd={handleMomentumScrollEnd}
           scrollEventThrottle={16}
           getItemLayout={(_, index) => ({
@@ -262,20 +318,7 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
             offset: layoutWidth * index,
             index,
           })}
-          renderItem={({ item }) => (
-            <Pressable 
-              style={[styles.bannerWrapper, { width: layoutWidth }]} 
-              onPress={() => handlePress(item.ctaAction)}
-            >
-              <View style={[styles.bannerCard, { height: bannerHeight }]}>
-                <Image
-                  source={{ uri: item.imageUrl }}
-                  style={styles.bannerImage}
-                  resizeMode={resolveBannerResizeMode(item)}
-                />
-              </View>
-            </Pressable>
-          )}
+          renderItem={({ item, index }) => renderBannerSlide(item, index, false)}
         />
       )}
 
@@ -307,7 +350,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: 2,
     width: "100%",
-    alignSelf: "center"
+    alignSelf: "center",
+    overflow: "hidden"
   },
   skeletonContainer: {
     height: 160,
