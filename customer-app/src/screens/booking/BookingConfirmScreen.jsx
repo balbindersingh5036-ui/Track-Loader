@@ -49,11 +49,12 @@ export default function BookingConfirmScreen({ route, navigation }) {
   const distanceKm = Number(details.distanceKm) || 0;
   const weightVal = Number(details.weight?.value) || 0;
   const weightInTon = details.weight?.unit === "ton" ? weightVal : weightVal / 1000;
+  const baseFareCharge = Number(fareEstimate?.baseFare || 0);
   const distanceCharge = distanceKm * (fareEstimate?.perKmRate || 0);
   const weightCharge = isPassenger ? 0 : weightInTon * (fareEstimate?.perTonRate || 0);
   const loadingCharge = (!isPassenger && details.loadingRequired) ? Number(fareEstimate?.loadingCharge || 0) : 0;
   const unloadingCharge = (!isPassenger && details.unloadingRequired) ? Number(fareEstimate?.unloadingCharge || 0) : 0;
-  const calculatedFare = distanceCharge + weightCharge + loadingCharge + unloadingCharge;
+  const calculatedFare = baseFareCharge + distanceCharge + weightCharge + loadingCharge + unloadingCharge;
   const estimatedTotal = fareEstimate
     ? Number(details.estimatedFare ?? Math.max(calculatedFare, fareEstimate.minimumFare || 0))
     : null;
@@ -348,6 +349,11 @@ export default function BookingConfirmScreen({ route, navigation }) {
         {fareEstimate ? (
           <View style={styles.noteBox}>
             <Text style={styles.noteLabel}>Road Pricing Breakdown:</Text>
+            {baseFareCharge > 0 ? (
+              <Text style={styles.noteText}>
+                • Base Fare: ₹{baseFareCharge.toFixed(2)}
+              </Text>
+            ) : null}
             <Text style={styles.noteText}>
               • Distance: {distanceKm} km × ₹{fareEstimate.perKmRate}/km = ₹{distanceCharge.toFixed(2)}
             </Text>

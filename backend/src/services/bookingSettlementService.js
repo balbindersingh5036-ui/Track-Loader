@@ -6,6 +6,7 @@ export const calculateFinalPricingSnapshot = ({
   estimatedDistanceKm = 0,
   actualDistanceKm,
   recalculateDistance = true,
+  initialBaseFare = 0,
   distanceRatePerKm = 0,
   minimumFare = 0,
   weightCharge = 0,
@@ -35,7 +36,8 @@ export const calculateFinalPricingSnapshot = ({
     : 0;
   const recalculatedBaseFare = hasActualDistance
     ? Number(Math.max(
-      distanceCharge +
+      Number(initialBaseFare || 0) +
+        distanceCharge +
         Number(weightCharge || 0) +
         Number(loadingCharge || 0) +
         Number(unloadingCharge || 0),

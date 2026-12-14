@@ -35,6 +35,14 @@ export default function Banners() {
 
   useEffect(() => { load(); }, [load]);
 
+  const toLocalDateTimeInput = (isoString) => {
+    if (!isoString) return '';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
   const openModal = (banner = null) => {
     setCurrentBanner(banner);
     if (banner) {
@@ -44,8 +52,8 @@ export default function Banners() {
         targetAudience: banner.targetAudience || 'all',
         sortOrder: banner.sortOrder || 0,
         isActive: banner.isActive ?? true,
-        startDate: banner.startDate ? new Date(banner.startDate).toISOString().slice(0, 16) : '',
-        endDate: banner.endDate ? new Date(banner.endDate).toISOString().slice(0, 16) : ''
+        startDate: toLocalDateTimeInput(banner.startDate),
+        endDate: toLocalDateTimeInput(banner.endDate)
       });
       setImagePreview(banner.imageUrl);
     } else {
@@ -79,14 +87,20 @@ export default function Banners() {
       
       // Upload image if selected
       if (imageFile) {
-        const formData = new FormData();
-        formData.append('image', imageFile);
-        const uploadRes = await api.post('/uploads/image', formData);
-        imageUrl = uploadRes.data.imageUrl; // FIXED: was uploadRes.data.url
+        const uploadPayload = new FormData();
+        uploadPayload.append('image', imageFile);
+        const uploadRes = await api.post('/uploads/image', uploadPayload);
+        imageUrl = uploadRes.data.imageUrl;
       }
 
       if (!imageUrl || imageUrl.startsWith('data:')) {
         alert('Image is required');
+        setIsSaving(false);
+        return;
+      }
+
+      if (formData.startDate && formData.endDate && new Date(formData.endDate) < new Date(formData.startDate)) {
+        alert('Expiry date must be on or after start date');
         setIsSaving(false);
         return;
       }
@@ -133,7 +147,8 @@ export default function Banners() {
 
   const reorder = async (banner, dir) => {
     try {
-      await api.patch(`/banners/${banner._id}`, { sortOrder: banner.sortOrder + dir });
+      const nextOrder = Math.max(0, (Number(banner.sortOrder) || 0) + dir);
+      await api.patch(`/banners/${banner._id}`, { sortOrder: nextOrder });
       load();
     } catch (err) {
       alert('Error reordering');
@@ -176,7 +191,7 @@ export default function Banners() {
                 <th>Image</th>
                 <th>Title</th>
                 <th>Audience</th>
-
+                <th>Schedule</th>
                 <th>Status</th>
                 <th>Order</th>
                 <th>Actions</th>
@@ -192,7 +207,10 @@ export default function Banners() {
                     </td>
                     <td>{banner.title}</td>
                     <td style={{ textTransform: 'capitalize' }}>{banner.targetAudience}</td>
-
+                    <td style={{ fontSize: 12, color: 'var(--text-secondary, #64748b)' }}>
+                      <div>Start: {banner.startDate ? new Date(banner.startDate).toLocaleDateString() : 'Immediate'}</div>
+                      <div>End: {banner.endDate ? new Date(banner.endDate).toLocaleDateString() : 'No expiry'}</div>
+                    </td>
                     <td>
                       <span style={{ color: status.color, fontWeight: 500 }}>
                         {status.label}

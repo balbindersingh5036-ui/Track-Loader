@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const fareHistorySchema = new mongoose.Schema(
   {
+    baseFare: { type: Number, default: 0, min: 0 },
     perKmRate: { type: Number, required: true, min: 0 },
     perTonRate: { type: Number, required: true, min: 0 },
     minimumFare: { type: Number, required: true, min: 0 },
@@ -9,6 +10,7 @@ const fareHistorySchema = new mongoose.Schema(
     unloadingCharge: { type: Number, default: 0, min: 0 },
     waitingCharge: { type: Number, default: 0, min: 0 },
     extraDistanceCharge: { type: Number, default: 0, min: 0 },
+    nightChargePercent: { type: Number, default: 0, min: 0, max: 500 },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     updatedAt: { type: Date, default: Date.now }
   },
@@ -70,6 +72,13 @@ const fareSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0
+    },
+
+    nightChargePercent: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 500
     },
 
     isActive: {

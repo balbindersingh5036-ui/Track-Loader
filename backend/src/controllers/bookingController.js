@@ -486,9 +486,12 @@ export const createBooking = async (req, res) => {
       routeGeometry: routeResult.geometry || "",
       pricingSnapshot: {
         category: vehicleType,
+        baseFare: fareBreakdown.baseFare || 0,
         ratePerKm: fareBreakdown.ratePerKm,
         ratePerTon: fareBreakdown.ratePerTon,
         minimumFare: fareBreakdown.minimumFare,
+        nightChargePercent: fareBreakdown.nightChargePercent || 0,
+        nightChargeAmount: fareBreakdown.nightChargeAmount || 0,
         loadingChargeRate: Number(fareBreakdown.fareConfig.loadingCharge || 0),
         unloadingChargeRate: Number(fareBreakdown.fareConfig.unloadingCharge || 0),
         waitingChargePerHour: Number(fareBreakdown.fareConfig.waitingCharge || 0),
@@ -1065,6 +1068,7 @@ export const completeTrip = async (req, res) => {
         estimatedDistanceKm,
         actualDistanceKm: Number(actualDistanceKm),
         recalculateDistance: Boolean(booking.pricingSnapshot?.category),
+        initialBaseFare: booking.pricingSnapshot?.baseFare || 0,
         distanceRatePerKm: booking.pricingSnapshot?.ratePerKm,
         minimumFare: booking.pricingSnapshot?.minimumFare,
         weightCharge: booking.pricingSnapshot?.weightCharge,
@@ -1139,6 +1143,7 @@ export const approveTripAdjustments = async (req, res) => {
         ? adjustments.actualDistanceKm
         : undefined,
       recalculateDistance: Boolean(currentBooking.pricingSnapshot?.category),
+      initialBaseFare: currentBooking.pricingSnapshot?.baseFare || 0,
       distanceRatePerKm: currentBooking.pricingSnapshot?.ratePerKm,
       minimumFare: currentBooking.pricingSnapshot?.minimumFare,
       weightCharge: currentBooking.pricingSnapshot?.weightCharge,

@@ -7,7 +7,8 @@ import {
   FlatList,
   ActivityIndicator,
   Platform,
-  Dimensions
+  Dimensions,
+  AppState
 } from "react-native";
 import api from "../services/api";
 import colors from "../constants/colors";
@@ -20,7 +21,8 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
   const [layoutWidth, setLayoutWidth] = useState(Dimensions.get("window").width);
   const [webActiveIndex, setWebActiveIndex] = useState(1);
   const [isWebAnimating, setIsWebAnimating] = useState(false);
-  
+  const [appState, setAppState] = useState(AppState.currentState);
+
   const flatListRef = useRef(null);
   const currentIndexRef = useRef(1);
   const timerRef = useRef(null);
@@ -49,6 +51,15 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
   }, []);
 
   useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      setAppState(nextAppState);
+    });
+    return () => {
+      subscription?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
     fetchBanners();
     return () => {
       clearTimer();
@@ -68,10 +79,11 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
         }
       });
       if (res.data?.success) {
-        const fetchedBanners = res.data.data || [];
-        console.log(`[BannerCarousel] Loaded ${fetchedBanners.length} banners.`);
-        fetchedBanners.forEach((b, i) => console.log(`[BannerCarousel] Banner ${i}: ${b.imageUrl}`));
-        setBanners(fetchedBanners);
+        const fetchedBanners = Array.isArray(res.data.data) ? res.data.data : [];
+        const validBanners = fetchedBanners
+          .filter((b) => typeof b?.imageUrl === "string" && b.imageUrl.trim().length > 0)
+          .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
+        setBanners(validBanners);
       }
     } catch (err) {
       console.warn('Failed to fetch banners', err);
@@ -117,7 +129,7 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
 
   const startAutoSlide = useCallback(() => {
     clearTimer();
-    if (banners.length <= 1 || layoutWidth <= 0 || isDraggingRef.current) return;
+    if (banners.length <= 1 || layoutWidth <= 0 || appState !== 'active' || isDraggingRef.current) return;
 
     timerRef.current = setInterval(() => {
       if (isDraggingRef.current) return;
@@ -159,7 +171,7 @@ export default function BannerCarousel({ audience = "driver", fallback = null })
         }
       }
     }, 3500);
-  }, [banners.length, layoutWidth, scrollToIndexNative, clearTimer]);
+  }, [banners.length, layoutWidth, appState, scrollToIndexNative, clearTimer]);
 
   useEffect(() => {
     startAutoSlide();

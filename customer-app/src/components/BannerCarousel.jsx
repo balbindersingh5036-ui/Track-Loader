@@ -79,8 +79,11 @@ export default function BannerCarousel({ audience = "customer" }) {
         }
       });
       if (res.data?.success) {
-        const fetchedBanners = res.data.data || [];
-        setBanners(fetchedBanners);
+        const fetchedBanners = Array.isArray(res.data.data) ? res.data.data : [];
+        const validBanners = fetchedBanners
+          .filter((b) => typeof b?.imageUrl === "string" && b.imageUrl.trim().length > 0)
+          .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
+        setBanners(validBanners);
       }
     } catch (err) {
       console.warn("Failed to fetch banners", err);

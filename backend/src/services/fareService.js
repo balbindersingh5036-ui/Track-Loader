@@ -66,6 +66,7 @@ export const createFare = async (data, createdBy = null) => {
     payload.updatedBy = createdBy;
     payload.history = [
       {
+        baseFare: Number(data.baseFare || 0),
         perKmRate: Number(data.perKmRate),
         perTonRate: Number(data.perTonRate || 0),
         minimumFare: Number(data.minimumFare),
@@ -73,6 +74,7 @@ export const createFare = async (data, createdBy = null) => {
         unloadingCharge: Number(data.unloadingCharge || 0),
         waitingCharge: Number(data.waitingCharge || 0),
         extraDistanceCharge: Number(data.extraDistanceCharge || 0),
+        nightChargePercent: Number(data.nightChargePercent || 0),
         updatedBy: createdBy,
         updatedAt: new Date()
       }
@@ -95,15 +97,18 @@ export const updateFare = async (id, data, updatedBy = null) => {
 
   // Record history when rate fields are modified
   if (
+    data.baseFare !== undefined ||
     data.perKmRate !== undefined ||
     data.perTonRate !== undefined ||
     data.minimumFare !== undefined ||
     data.loadingCharge !== undefined ||
     data.unloadingCharge !== undefined ||
     data.waitingCharge !== undefined ||
-    data.extraDistanceCharge !== undefined
+    data.extraDistanceCharge !== undefined ||
+    data.nightChargePercent !== undefined
   ) {
     const historyEntry = {
+      baseFare: data.baseFare !== undefined ? Number(data.baseFare) : (current.baseFare || 0),
       perKmRate: data.perKmRate !== undefined ? Number(data.perKmRate) : current.perKmRate,
       perTonRate: data.perTonRate !== undefined ? Number(data.perTonRate) : current.perTonRate,
       minimumFare: data.minimumFare !== undefined ? Number(data.minimumFare) : current.minimumFare,
@@ -113,6 +118,9 @@ export const updateFare = async (id, data, updatedBy = null) => {
       extraDistanceCharge: data.extraDistanceCharge !== undefined
         ? Number(data.extraDistanceCharge)
         : current.extraDistanceCharge,
+      nightChargePercent: data.nightChargePercent !== undefined
+        ? Number(data.nightChargePercent)
+        : (current.nightChargePercent || 0),
       updatedBy: updatedBy || null,
       updatedAt: new Date()
     };
@@ -167,7 +175,8 @@ export const calculateFareBreakdown = async ({
   loadingRequired = false,
   unloadingRequired = false,
   waitingMinutes = 0,
-  extraDistanceKm = 0
+  extraDistanceKm = 0,
+  applyNightCharge = false
 }) => {
   const numericDistance = toFiniteNumber(distanceKm);
   const numericWeight = toFiniteNumber(weightValue);
@@ -222,9 +231,11 @@ export const calculateFareBreakdown = async ({
     throw error;
   }
 
+  const baseFare = Number(fareConfig.baseFare || 0);
   const ratePerKm = Number(fareConfig.perKmRate || 0);
   const ratePerTon = Number(fareConfig.perTonRate || 0);
   const minimumFare = Number(fareConfig.minimumFare || 0);
+  const nightChargePercent = Number(fareConfig.nightChargePercent || 0);
 
   // Cargo Weight in KG & Weight in Ton
   // Weight in Ton = Cargo Weight in KG / 1000
@@ -245,7 +256,8 @@ export const calculateFareBreakdown = async ({
     (numericExtraDistanceKm * Number(fareConfig.extraDistanceCharge || 0)).toFixed(2)
   );
 
-  const calculatedFare = Number((
+  const subtotalBeforeNight = Number((
+    baseFare +
     distanceCharge +
     weightCharge +
     loadingCharge +
@@ -253,6 +265,10 @@ export const calculateFareBreakdown = async ({
     waitingCharge +
     extraDistanceCharge
   ).toFixed(2));
+  const nightChargeAmount = applyNightCharge && nightChargePercent > 0
+    ? Number(((subtotalBeforeNight * nightChargePercent) / 100).toFixed(2))
+    : 0;
+  const calculatedFare = Number((subtotalBeforeNight + nightChargeAmount).toFixed(2));
 
   // Final Fare = MAX(Calculated Fare, Minimum Fare)
   const finalFare = Number(Math.max(calculatedFare, minimumFare).toFixed(2));
@@ -266,9 +282,12 @@ export const calculateFareBreakdown = async ({
   return {
     category: vehicleType,
     fareConfig,
+    baseFare,
     ratePerKm,
     ratePerTon,
     minimumFare,
+    nightChargePercent,
+    nightChargeAmount,
     distanceKm: numericDistance,
     cargoWeightKg,
     weightInTon,
@@ -362,9 +381,12 @@ export const calculateMultiVehicleFareQuotes = async ({
     quotes.push({
       vehicleType: fare.vehicleType,
       category: getServiceCategoryForVehicleType(fare.vehicleType),
+      baseFare: breakdown.baseFare,
       ratePerKm: breakdown.ratePerKm,
       ratePerTon: breakdown.ratePerTon,
       minimumFare: breakdown.minimumFare,
+      nightChargePercent: breakdown.nightChargePercent,
+      nightChargeAmount: breakdown.nightChargeAmount,
       loadingCharge: fare.loadingCharge || 0,
       unloadingCharge: fare.unloadingCharge || 0,
       waitingChargePerHour: fare.waitingCharge || 0,

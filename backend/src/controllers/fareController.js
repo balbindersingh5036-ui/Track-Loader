@@ -145,7 +145,8 @@ export const getFareByVehicleType = async (req, res) => {
       loadingCharge: fare.loadingCharge || 0,
       unloadingCharge: fare.unloadingCharge || 0,
       waitingCharge: fare.waitingCharge || 0,
-      extraDistanceCharge: fare.extraDistanceCharge || 0
+      extraDistanceCharge: fare.extraDistanceCharge || 0,
+      nightChargePercent: fare.nightChargePercent || 0
     };
 
     return successResponse(res, { fare: publicFare }, "Fare fetched");
@@ -296,7 +297,8 @@ export const adminCreateFare = async (req, res) => {
       loadingCharge = 0,
       unloadingCharge = 0,
       waitingCharge = 0,
-      extraDistanceCharge = 0
+      extraDistanceCharge = 0,
+      nightChargePercent = 0
     } = req.body;
 
     const availableCategories = await fareService.getAvailableVehicleCategories();
@@ -314,7 +316,9 @@ export const adminCreateFare = async (req, res) => {
       !validateNumeric(baseFare) ||
       (!isPassenger && (!validateNumeric(loadingCharge) || !validateNumeric(unloadingCharge))) ||
       !validateNumeric(waitingCharge) ||
-      !validateNumeric(extraDistanceCharge)
+      !validateNumeric(extraDistanceCharge) ||
+      !validateNumeric(nightChargePercent) ||
+      Number(nightChargePercent) > 500
     ) {
       return errorResponse(res, "Invalid numeric values. Must be >= 0 and finite.", 400);
     }
@@ -334,7 +338,8 @@ export const adminCreateFare = async (req, res) => {
         loadingCharge: isPassenger ? 0 : Number(loadingCharge || 0),
         unloadingCharge: isPassenger ? 0 : Number(unloadingCharge || 0),
         waitingCharge: Number(waitingCharge),
-        extraDistanceCharge: Number(extraDistanceCharge)
+        extraDistanceCharge: Number(extraDistanceCharge),
+        nightChargePercent: Number(nightChargePercent || 0)
       },
       req.user?._id || null
     );
@@ -362,6 +367,7 @@ export const adminUpdateFare = async (req, res) => {
       unloadingCharge,
       waitingCharge,
       extraDistanceCharge,
+      nightChargePercent,
       isActive
     } = req.body;
     
@@ -398,6 +404,12 @@ export const adminUpdateFare = async (req, res) => {
     if (extraDistanceCharge !== undefined) {
       if (!validateNumeric(extraDistanceCharge)) return errorResponse(res, "Invalid extraDistanceCharge", 400);
       updateData.extraDistanceCharge = Number(extraDistanceCharge);
+    }
+    if (nightChargePercent !== undefined) {
+      if (!validateNumeric(nightChargePercent) || Number(nightChargePercent) > 500) {
+        return errorResponse(res, "Invalid nightChargePercent", 400);
+      }
+      updateData.nightChargePercent = Number(nightChargePercent);
     }
     if (isActive !== undefined) {
       if (typeof isActive !== 'boolean') return errorResponse(res, "isActive must be boolean", 400);

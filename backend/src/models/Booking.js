@@ -9,9 +9,12 @@ import {
 
 const pricingSnapshotSchema = new mongoose.Schema({
   category: { type: String, default: "" },
+  baseFare: { type: Number, default: 0 },
   ratePerKm: { type: Number, default: 0 },
   ratePerTon: { type: Number, default: 0 },
   minimumFare: { type: Number, default: 0 },
+  nightChargePercent: { type: Number, default: 0 },
+  nightChargeAmount: { type: Number, default: 0 },
   loadingChargeRate: { type: Number, default: 0 },
   unloadingChargeRate: { type: Number, default: 0 },
   waitingChargePerHour: { type: Number, default: 0 },

@@ -47,13 +47,15 @@ export default function FareManagement() {
   // Editing state
   const [editingTarget, setEditingTarget] = useState(null); // category object or fare object
   const [editForm, setEditForm] = useState({
+    baseFare: '0',
     perKmRate: '',
     perTonRate: '',
     minimumFare: '',
     loadingCharge: '0',
     unloadingCharge: '0',
     waitingCharge: '0',
-    extraDistanceCharge: '0'
+    extraDistanceCharge: '0',
+    nightChargePercent: '0'
   });
 
   // Confirmation Modal state
@@ -108,6 +110,7 @@ export default function FareManagement() {
           category: categoryGroup,
           hasFare: Boolean(matchingFare),
           fare: matchingFare || null,
+          baseFare: matchingFare?.baseFare ?? c.baseFare ?? 0,
           perKmRate: matchingFare?.perKmRate ?? c.perKmRate ?? null,
           perTonRate: matchingFare?.perTonRate ?? c.perTonRate ?? null,
           minimumFare: matchingFare?.minimumFare ?? c.minimumFare ?? null,
@@ -115,6 +118,7 @@ export default function FareManagement() {
           unloadingCharge: matchingFare?.unloadingCharge ?? 0,
           waitingCharge: matchingFare?.waitingCharge ?? 0,
           extraDistanceCharge: matchingFare?.extraDistanceCharge ?? 0,
+          nightChargePercent: matchingFare?.nightChargePercent ?? 0,
           isActive: matchingFare ? matchingFare.isActive : false,
           updatedAt: matchingFare?.updatedAt || c.updatedAt || null,
           updatedBy: matchingFare?.updatedBy || c.updatedBy || null
@@ -144,13 +148,15 @@ export default function FareManagement() {
 
     setEditingTarget(item);
     setEditForm({
+      baseFare: String(item.baseFare ?? 0),
       perKmRate: item.perKmRate != null ? String(item.perKmRate) : '',
       perTonRate: item.perTonRate != null ? String(item.perTonRate) : '',
       minimumFare: item.minimumFare != null ? String(item.minimumFare) : '',
       loadingCharge: String(item.loadingCharge ?? 0),
       unloadingCharge: String(item.unloadingCharge ?? 0),
       waitingCharge: String(item.waitingCharge ?? 0),
-      extraDistanceCharge: String(item.extraDistanceCharge ?? 0)
+      extraDistanceCharge: String(item.extraDistanceCharge ?? 0),
+      nightChargePercent: String(item.nightChargePercent ?? 0)
     });
     setError('');
     setSuccess('');
@@ -163,6 +169,7 @@ export default function FareManagement() {
     const targetType = editingTarget.type || editingTarget.vehicleType;
     const isPassenger = isPassengerCategory(targetType);
 
+    const baseFare = Number(editForm.baseFare || 0);
     const perKmRate = Number(editForm.perKmRate);
     const perTonRate = isPassenger ? 0 : Number(editForm.perTonRate);
     const minimumFare = Number(editForm.minimumFare);
@@ -170,15 +177,18 @@ export default function FareManagement() {
     const unloadingCharge = isPassenger ? 0 : Number(editForm.unloadingCharge);
     const waitingCharge = Number(editForm.waitingCharge);
     const extraDistanceCharge = Number(editForm.extraDistanceCharge);
+    const nightChargePercent = Number(editForm.nightChargePercent || 0);
 
     if (
+      !Number.isFinite(baseFare) || baseFare < 0 ||
       !Number.isFinite(perKmRate) || perKmRate < 0 ||
       (!isPassenger && (!Number.isFinite(perTonRate) || perTonRate < 0)) ||
       !Number.isFinite(minimumFare) || minimumFare < 0 ||
       (!isPassenger && (!Number.isFinite(loadingCharge) || loadingCharge < 0)) ||
       (!isPassenger && (!Number.isFinite(unloadingCharge) || unloadingCharge < 0)) ||
       !Number.isFinite(waitingCharge) || waitingCharge < 0 ||
-      !Number.isFinite(extraDistanceCharge) || extraDistanceCharge < 0
+      !Number.isFinite(extraDistanceCharge) || extraDistanceCharge < 0 ||
+      !Number.isFinite(nightChargePercent) || nightChargePercent < 0 || nightChargePercent > 500
     ) {
       setError('Please enter valid, non-negative numbers for all required rate fields.');
       return;
@@ -190,22 +200,26 @@ export default function FareManagement() {
       fareId: editingTarget.fare?._id || editingTarget._id || null,
       isNew: !editingTarget.hasFare && !editingTarget.fare && !editingTarget._id,
       current: {
+        baseFare: editingTarget.baseFare ?? 0,
         perKmRate: editingTarget.perKmRate ?? 0,
         perTonRate: editingTarget.perTonRate ?? 0,
         minimumFare: editingTarget.minimumFare ?? 0,
         loadingCharge: editingTarget.loadingCharge ?? 0,
         unloadingCharge: editingTarget.unloadingCharge ?? 0,
         waitingCharge: editingTarget.waitingCharge ?? 0,
-        extraDistanceCharge: editingTarget.extraDistanceCharge ?? 0
+        extraDistanceCharge: editingTarget.extraDistanceCharge ?? 0,
+        nightChargePercent: editingTarget.nightChargePercent ?? 0
       },
       newRates: {
+        baseFare,
         perKmRate,
         perTonRate,
         minimumFare,
         loadingCharge,
         unloadingCharge,
         waitingCharge,
-        extraDistanceCharge
+        extraDistanceCharge,
+        nightChargePercent
       }
     });
   };
@@ -219,24 +233,28 @@ export default function FareManagement() {
       if (confirmData.isNew) {
         await fareService.createFare({
           vehicleType: confirmData.category,
+          baseFare: confirmData.newRates.baseFare,
           perKmRate: confirmData.newRates.perKmRate,
           perTonRate: confirmData.newRates.perTonRate,
           minimumFare: confirmData.newRates.minimumFare,
           loadingCharge: confirmData.newRates.loadingCharge,
           unloadingCharge: confirmData.newRates.unloadingCharge,
           waitingCharge: confirmData.newRates.waitingCharge,
-          extraDistanceCharge: confirmData.newRates.extraDistanceCharge
+          extraDistanceCharge: confirmData.newRates.extraDistanceCharge,
+          nightChargePercent: confirmData.newRates.nightChargePercent
         });
         setSuccess(`Dynamic pricing configured successfully for ${confirmData.categoryLabel}!`);
       } else {
         await fareService.updateFare(confirmData.fareId, {
+          baseFare: confirmData.newRates.baseFare,
           perKmRate: confirmData.newRates.perKmRate,
           perTonRate: confirmData.newRates.perTonRate,
           minimumFare: confirmData.newRates.minimumFare,
           loadingCharge: confirmData.newRates.loadingCharge,
           unloadingCharge: confirmData.newRates.unloadingCharge,
           waitingCharge: confirmData.newRates.waitingCharge,
-          extraDistanceCharge: confirmData.newRates.extraDistanceCharge
+          extraDistanceCharge: confirmData.newRates.extraDistanceCharge,
+          nightChargePercent: confirmData.newRates.nightChargePercent
         });
         setSuccess(`Dynamic pricing updated successfully for ${confirmData.categoryLabel}!`);
       }
@@ -286,6 +304,7 @@ export default function FareManagement() {
   // Live Simulator calculation
   const selectedCat = categories.find((c) => c.type === calcCategory);
   const isCalcPassenger = isPassengerCategory(calcCategory);
+  const simBaseFare = selectedCat?.baseFare || 0;
   const ratePerKm = selectedCat?.perKmRate || 0;
   const ratePerTon = isCalcPassenger ? 0 : (selectedCat?.perTonRate || 0);
   const minFare = selectedCat?.minimumFare || 0;
@@ -295,7 +314,7 @@ export default function FareManagement() {
   const distanceKm = Number(calcDistance) || 0;
   const distCharge = distanceKm * ratePerKm;
   const wtCharge = isCalcPassenger ? 0 : weightInTon * ratePerTon;
-  const formulaTotal = distCharge + wtCharge;
+  const formulaTotal = simBaseFare + distCharge + wtCharge;
   const finalCalculatedFare = Math.max(formulaTotal, minFare);
 
   return (
@@ -433,9 +452,11 @@ export default function FareManagement() {
             <thead>
               <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #cbd5e1', color: '#475569', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <th style={{ padding: '14px 18px' }}>Vehicle Category</th>
+                <th style={{ padding: '14px 18px' }}>Base Fare (₹)</th>
                 <th style={{ padding: '14px 18px' }}>Rate per KM (₹)</th>
                 <th style={{ padding: '14px 18px' }}>Rate per Ton (₹)</th>
                 <th style={{ padding: '14px 18px' }}>Minimum Fare (₹)</th>
+                <th style={{ padding: '14px 18px' }}>Night / Waiting</th>
                 <th style={{ padding: '14px 18px' }}>Status</th>
                 <th style={{ padding: '14px 18px' }}>Last Updated</th>
                 <th style={{ padding: '14px 18px', textAlign: 'right' }}>Actions</th>
@@ -444,14 +465,14 @@ export default function FareManagement() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan="9" style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
                     <RefreshCw className="animate-spin" size={24} style={{ margin: '0 auto 8px', display: 'block' }} />
                     Loading category pricing configurations...
                   </td>
                 </tr>
               ) : categories.filter((c) => categoryTab === 'ALL' || c.category === categoryTab).length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan="9" style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
                     No vehicle categories found in this section.
                   </td>
                 </tr>
@@ -472,6 +493,10 @@ export default function FareManagement() {
                         </div>
                       </td>
 
+                      <td style={{ padding: '14px 18px', fontWeight: '700', color: hasRates ? '#0f172a' : '#94a3b8', fontSize: '14px' }}>
+                        {hasRates ? `₹${c.baseFare ?? 0}` : '—'}
+                      </td>
+
                       <td style={{ padding: '14px 18px', fontWeight: '700', color: hasRates ? '#0284c7' : '#94a3b8', fontSize: '15px' }}>
                         {hasRates ? `₹${c.perKmRate}` : '—'}
                       </td>
@@ -490,6 +515,15 @@ export default function FareManagement() {
 
                       <td style={{ padding: '14px 18px', fontWeight: '700', color: hasRates ? '#334155' : '#94a3b8', fontSize: '15px' }}>
                         {hasRates ? `₹${c.minimumFare}` : '—'}
+                      </td>
+
+                      <td style={{ padding: '14px 18px', fontSize: '12px', color: '#475569' }}>
+                        {hasRates ? (
+                          <div>
+                            <div>Night: <strong>{c.nightChargePercent ?? 0}%</strong></div>
+                            <div>Wait: <strong>₹{c.waitingCharge ?? 0}</strong></div>
+                          </div>
+                        ) : '—'}
                       </td>
 
                       <td style={{ padding: '14px 18px' }}>
@@ -593,6 +627,26 @@ export default function FareManagement() {
             </p>
 
             <form onSubmit={handleReviewChanges}>
+              {/* FIELD 0: Base Fare */}
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                  Base Fare (₹)
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="e.g. 25.00"
+                    value={editForm.baseFare}
+                    onChange={(e) => setEditForm({ ...editForm, baseFare: e.target.value })}
+                    style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                  />
+                </div>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>Fixed starting charge per trip (optional, default ₹0).</span>
+              </div>
+
               {/* FIELD 1: Rate Per KM */}
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
@@ -664,14 +718,17 @@ export default function FareManagement() {
                   ['unloadingCharge', 'Unloading Charge (₹)', 'Flat per booking when unloading is requested']
                 ] : []),
                 ['waitingCharge', 'Waiting Charge (₹ / hour)', 'Prorated per hour from recorded waiting time'],
-                ['extraDistanceCharge', 'Extra Distance Charge (₹ / km)', 'Applied per km beyond the estimated route']
+                ['extraDistanceCharge', 'Extra Distance Charge (₹ / km)', 'Applied per km beyond the estimated route'],
+                ['nightChargePercent', 'Night Charge (%)', 'Optional percentage surcharge (0–500%)']
               ].map(([field, label, hint], index) => (
                 <div key={field} style={{ marginBottom: '16px' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
                     {index + (isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? 3 : 4)}. {label}
                   </label>
                   <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                    <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>
+                      {field === 'nightChargePercent' ? '%' : '₹'}
+                    </span>
                     <input
                       type="number"
                       step="0.01"
@@ -739,6 +796,11 @@ export default function FareManagement() {
               </thead>
               <tbody>
                 <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Base Fare</td>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.baseFare}</td>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.baseFare}</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                   <td style={{ padding: '10px 12px', fontWeight: '600' }}>Rate Per KM</td>
                   <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perKmRate}</td>
                   <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.perKmRate}</td>
@@ -761,6 +823,11 @@ export default function FareManagement() {
                     <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>₹{confirmData.newRates[field]}</td>
                   </tr>
                 ))}
+                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Night Charge (%)</td>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>{confirmData.current.nightChargePercent}%</td>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>{confirmData.newRates.nightChargePercent}%</td>
+                </tr>
               </tbody>
             </table>
 

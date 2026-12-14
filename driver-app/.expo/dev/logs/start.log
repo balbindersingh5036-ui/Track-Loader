@@ -2080,3 +2080,291 @@
 {"_e":"metro:bundling:done","_t":1794204157289,"id":"c","total":1,"ms":18.9196}
 {"_e":"metro:client_log","_t":1794204157395,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
 {"_e":"metro:client_log","_t":1794204157395,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"root:init","_t":1795507966989,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1795507967006,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1795507967012,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1795507973616,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1795507983208,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1795507992417,"plugins":[]}
+{"_e":"metro:instantiate","_t":1795508011334,"atlas":false,"workers":8,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1795508055297,"id":"1","platform":"web","environment":null,"entry":"node_modules\\expo\\AppEntry.js"}
+{"_e":"metro:bundling:progress","_t":1795508055297,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1795508056574,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1795508057327,"id":"1","progress":0.010000000000000002,"total":1,"current":1}
+{"_e":"metro:bundling:progress","_t":1795508057498,"id":"1","progress":0.010000000000000002,"total":3,"current":1}
+{"_e":"metro:bundling:progress","_t":1795508058033,"id":"1","progress":0.04000000000000001,"total":3,"current":2}
+{"_e":"metro:bundling:progress","_t":1795508058227,"id":"1","progress":0.04000000000000001,"total":6,"current":2}
+{"_e":"metro:bundling:progress","_t":1795508058844,"id":"1","progress":0.09,"total":6,"current":3}
+{"_e":"metro:bundling:progress","_t":1795508059253,"id":"1","progress":0.09,"total":49,"current":6}
+{"_e":"metro:bundling:progress","_t":1795508060592,"id":"1","progress":0.09,"total":49,"current":7}
+{"_e":"metro:bundling:progress","_t":1795508060693,"id":"1","progress":0.09,"total":100,"current":29}
+{"_e":"metro:bundling:progress","_t":1795508061116,"id":"1","progress":0.1111111111111111,"total":147,"current":49}
+{"_e":"metro:bundling:progress","_t":1795508063158,"id":"1","progress":0.1156925355176084,"total":147,"current":50}
+{"_e":"metro:bundling:progress","_t":1795508063260,"id":"1","progress":0.24761337881458756,"total":209,"current":104}
+{"_e":"metro:bundling:progress","_t":1795508063834,"id":"1","progress":0.32463493780421854,"total":258,"current":147}
+{"_e":"metro:bundling:progress","_t":1795508065437,"id":"1","progress":0.32906676281473474,"total":258,"current":148}
+{"_e":"metro:bundling:progress","_t":1795508065537,"id":"1","progress":0.5483769517802957,"total":343,"current":254}
+{"_e":"metro:bundling:progress","_t":1795508065933,"id":"1","progress":0.5657846645530348,"total":343,"current":258}
+{"_e":"metro:bundling:progress","_t":1795508066914,"id":"1","progress":0.5701790920449812,"total":343,"current":259}
+{"_e":"metro:bundling:progress","_t":1795508067141,"id":"1","progress":0.7172626124066452,"total":405,"current":343}
+{"_e":"metro:bundling:progress","_t":1795508068281,"id":"1","progress":0.7214509983234264,"total":405,"current":344}
+{"_e":"metro:bundling:progress","_t":1795508069108,"id":"1","progress":0.736431769025703,"total":423,"current":363}
+{"_e":"metro:bundling:progress","_t":1795508076949,"id":"1","progress":0.7404948331461083,"total":423,"current":364}
+{"_e":"metro:bundling:progress","_t":1795508077229,"id":"1","progress":0.7666151389201695,"total":442,"current":387}
+{"_e":"metro:bundling:progress","_t":1795508077473,"id":"1","progress":0.7914586884181479,"total":444,"current":395}
+{"_e":"metro:bundling:progress","_t":1795508077839,"id":"1","progress":0.816860101396834,"total":447,"current":404}
+{"_e":"metro:bundling:progress","_t":1795508078380,"id":"1","progress":0.8209089680645016,"total":447,"current":405}
+{"_e":"metro:bundling:progress","_t":1795508078610,"id":"1","progress":0.8275130072840791,"total":465,"current":423}
+{"_e":"metro:bundling:progress","_t":1795508078613,"id":"1","progress":0.8314302231471847,"total":465,"current":424}
+{"_e":"metro:bundling:progress","_t":1795508078790,"id":"1","progress":0.8705905008665815,"total":478,"current":446}
+{"_e":"metro:bundling:progress","_t":1795508079164,"id":"1","progress":0.874498870818088,"total":478,"current":447}
+{"_e":"metro:bundling:progress","_t":1795508079343,"id":"1","progress":0.9225582531195838,"total":481,"current":462}
+{"_e":"metro:bundling:progress","_t":1795508079347,"id":"1","progress":0.9265563340407416,"total":481,"current":463}
+{"_e":"metro:bundling:progress","_t":1795508079520,"id":"1","progress":0.9713423318099693,"total":485,"current":478}
+{"_e":"metro:bundling:progress","_t":1795508079860,"id":"1","progress":0.9754107769157191,"total":485,"current":479}
+{"_e":"metro:bundling:progress","_t":1795508079966,"id":"1","progress":0.9794877245190775,"total":485,"current":480}
+{"_e":"metro:bundling:progress","_t":1795508080068,"id":"1","progress":0.9835731746200447,"total":485,"current":481}
+{"_e":"metro:bundling:progress","_t":1795508084878,"id":"1","progress":0.9876671272186205,"total":485,"current":482}
+{"_e":"metro:bundling:progress","_t":1795508085062,"id":"1","progress":0.9876671272186205,"total":492,"current":484}
+{"_e":"metro:bundling:progress","_t":1795508096745,"id":"1","progress":0.9876671272186205,"total":492,"current":485}
+{"_e":"metro:bundling:progress","_t":1795508096937,"id":"1","progress":0.9876671272186205,"total":494,"current":485}
+{"_e":"metro:bundling:progress","_t":1795508096992,"id":"1","progress":0.9876671272186205,"total":494,"current":486}
+{"_e":"metro:bundling:progress","_t":1795508097342,"id":"1","progress":0.9876671272186205,"total":495,"current":487}
+{"_e":"metro:bundling:progress","_t":1795508098587,"id":"1","progress":0.9876671272186205,"total":495,"current":488}
+{"_e":"metro:bundling:progress","_t":1795508098864,"id":"1","progress":0.9876671272186205,"total":495,"current":489}
+{"_e":"metro:bundling:progress","_t":1795508098872,"id":"1","progress":0.9876671272186205,"total":495,"current":490}
+{"_e":"metro:bundling:progress","_t":1795508099122,"id":"1","progress":0.9879155188246097,"total":495,"current":492}
+{"_e":"metro:bundling:progress","_t":1795508099127,"id":"1","progress":0.9919355167840016,"total":495,"current":493}
+{"_e":"metro:bundling:progress","_t":1795508099372,"id":"1","progress":0.9919517429760666,"total":496,"current":494}
+{"_e":"metro:bundling:progress","_t":1795508099379,"id":"1","progress":0.9959718067117584,"total":496,"current":495}
+{"_e":"metro:bundling:progress","_t":1795508100657,"id":"1","progress":0.999,"total":496,"current":496}
+{"_e":"metro:bundling:done","_t":1795508103253,"id":"1","total":496,"ms":47955.5217}
+{"_e":"metro:client_log","_t":1795508115437,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1795508115437,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"root:init","_t":1795926013161,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1795926013165,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1795926013173,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1795926015911,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1795926018314,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1795926020308,"plugins":[]}
+{"_e":"metro:instantiate","_t":1795926037450,"atlas":false,"workers":8,"host":"::","port":8082}
+{"_e":"metro:bundling:started","_t":1795926082228,"id":"1","platform":"web","environment":null,"entry":"node_modules\\expo\\AppEntry.js"}
+{"_e":"metro:bundling:progress","_t":1795926082229,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1795926082235,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1795926082340,"id":"1","progress":0.3194706994328922,"total":23,"current":13}
+{"_e":"metro:bundling:progress","_t":1795926084383,"id":"1","progress":0.37051039697542537,"total":23,"current":14}
+{"_e":"metro:bundling:progress","_t":1795926084485,"id":"1","progress":0.591715976331361,"total":26,"current":20}
+{"_e":"metro:bundling:progress","_t":1795926084586,"id":"1","progress":0.591715976331361,"total":40,"current":28}
+{"_e":"metro:bundling:progress","_t":1795926084686,"id":"1","progress":0.6885468537799909,"total":47,"current":39}
+{"_e":"metro:bundling:progress","_t":1795926084789,"id":"1","progress":0.6885468537799909,"total":62,"current":48}
+{"_e":"metro:bundling:progress","_t":1795926084894,"id":"1","progress":0.7065742491073304,"total":69,"current":58}
+{"_e":"metro:bundling:progress","_t":1795926084998,"id":"1","progress":0.7159763313609467,"total":78,"current":66}
+{"_e":"metro:bundling:progress","_t":1795926085098,"id":"1","progress":0.7159763313609467,"total":93,"current":76}
+{"_e":"metro:bundling:progress","_t":1795926085200,"id":"1","progress":0.7881091211995002,"total":98,"current":87}
+{"_e":"metro:bundling:progress","_t":1795926085315,"id":"1","progress":0.7881091211995002,"total":114,"current":99}
+{"_e":"metro:bundling:progress","_t":1795926085420,"id":"1","progress":0.8653326122228231,"total":129,"current":120}
+{"_e":"metro:bundling:progress","_t":1795926085534,"id":"1","progress":0.9692326182320773,"total":129,"current":127}
+{"_e":"metro:bundling:progress","_t":1795926086022,"id":"1","progress":0.9845562165735232,"total":129,"current":128}
+{"_e":"metro:bundling:progress","_t":1795926086125,"id":"1","progress":0.9845562165735232,"total":165,"current":132}
+{"_e":"metro:bundling:progress","_t":1795926086225,"id":"1","progress":0.9845562165735232,"total":185,"current":140}
+{"_e":"metro:bundling:progress","_t":1795926086327,"id":"1","progress":0.9845562165735232,"total":198,"current":152}
+{"_e":"metro:bundling:progress","_t":1795926086435,"id":"1","progress":0.9845562165735232,"total":201,"current":153}
+{"_e":"metro:bundling:progress","_t":1795926086522,"id":"1","progress":0.9845562165735232,"total":201,"current":154}
+{"_e":"metro:bundling:progress","_t":1795926086624,"id":"1","progress":0.9845562165735232,"total":225,"current":159}
+{"_e":"metro:bundling:progress","_t":1795926086731,"id":"1","progress":0.9845562165735232,"total":226,"current":164}
+{"_e":"metro:bundling:progress","_t":1795926086831,"id":"1","progress":0.9845562165735232,"total":246,"current":170}
+{"_e":"metro:bundling:progress","_t":1795926086934,"id":"1","progress":0.9845562165735232,"total":249,"current":183}
+{"_e":"metro:bundling:progress","_t":1795926087055,"id":"1","progress":0.9845562165735232,"total":258,"current":196}
+{"_e":"metro:bundling:progress","_t":1795926087155,"id":"1","progress":0.9845562165735232,"total":302,"current":219}
+{"_e":"metro:bundling:progress","_t":1795926087256,"id":"1","progress":0.9845562165735232,"total":339,"current":227}
+{"_e":"metro:bundling:progress","_t":1795926087359,"id":"1","progress":0.9845562165735232,"total":339,"current":232}
+{"_e":"metro:bundling:progress","_t":1795926087475,"id":"1","progress":0.9845562165735232,"total":340,"current":235}
+{"_e":"metro:bundling:progress","_t":1795926087612,"id":"1","progress":0.9845562165735232,"total":340,"current":236}
+{"_e":"metro:bundling:progress","_t":1795926087719,"id":"1","progress":0.9845562165735232,"total":342,"current":239}
+{"_e":"metro:bundling:progress","_t":1795926087823,"id":"1","progress":0.9845562165735232,"total":360,"current":242}
+{"_e":"metro:bundling:progress","_t":1795926087926,"id":"1","progress":0.9845562165735232,"total":361,"current":248}
+{"_e":"metro:bundling:progress","_t":1795926088052,"id":"1","progress":0.9845562165735232,"total":364,"current":256}
+{"_e":"metro:bundling:progress","_t":1795926088152,"id":"1","progress":0.9845562165735232,"total":379,"current":269}
+{"_e":"metro:bundling:progress","_t":1795926088252,"id":"1","progress":0.9845562165735232,"total":383,"current":288}
+{"_e":"metro:bundling:progress","_t":1795926088353,"id":"1","progress":0.9845562165735232,"total":383,"current":295}
+{"_e":"metro:bundling:progress","_t":1795926088452,"id":"1","progress":0.9845562165735232,"total":400,"current":316}
+{"_e":"metro:bundling:progress","_t":1795926088653,"id":"1","progress":0.9845562165735232,"total":402,"current":323}
+{"_e":"metro:bundling:progress","_t":1795926088754,"id":"1","progress":0.9845562165735232,"total":406,"current":348}
+{"_e":"metro:bundling:progress","_t":1795926088856,"id":"1","progress":0.9845562165735232,"total":420,"current":365}
+{"_e":"metro:bundling:progress","_t":1795926088956,"id":"1","progress":0.9845562165735232,"total":426,"current":382}
+{"_e":"metro:bundling:progress","_t":1795926089059,"id":"1","progress":0.9845562165735232,"total":433,"current":396}
+{"_e":"metro:bundling:progress","_t":1795926089159,"id":"1","progress":0.9845562165735232,"total":440,"current":412}
+{"_e":"metro:bundling:progress","_t":1795926089259,"id":"1","progress":0.9845562165735232,"total":461,"current":426}
+{"_e":"metro:bundling:progress","_t":1795926089359,"id":"1","progress":0.9845562165735232,"total":476,"current":447}
+{"_e":"metro:bundling:progress","_t":1795926089462,"id":"1","progress":0.9845562165735232,"total":485,"current":470}
+{"_e":"metro:bundling:progress","_t":1795926089563,"id":"1","progress":0.9959555147601175,"total":494,"current":493}
+{"_e":"metro:bundling:progress","_t":1795926089664,"id":"1","progress":0.999,"total":496,"current":496}
+{"_e":"metro:bundling:done","_t":1795926090199,"id":"1","total":496,"ms":7971.3816}
+{"_e":"metro:client_log","_t":1795926090504,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1795926090504,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"metro:client_log","_t":1795926143975,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795926143976,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795926143976,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:bundling:failed","_t":1795927059642,"id":null,"message":"SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;","importStack":null,"filename":"src\\components\\BannerCarousel.js","targetModuleName":null,"originModulePath":null}
+{"_e":"metro:client_log","_t":1795927059872,"level":"error","data":["[TransformError: SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;]"]}
+{"_e":"metro:bundling:failed","_t":1795927060949,"id":null,"message":"SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;","importStack":null,"filename":"src\\components\\BannerCarousel.js","targetModuleName":null,"originModulePath":null}
+{"_e":"metro:client_log","_t":1795927061192,"level":"error","data":["[TransformError: SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;]"]}
+{"_e":"metro:bundling:failed","_t":1795927068260,"id":null,"message":"SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;","importStack":null,"filename":"src\\components\\BannerCarousel.js","targetModuleName":null,"originModulePath":null}
+{"_e":"metro:client_log","_t":1795927068479,"level":"error","data":["[TransformError: SyntaxError: E:\\LoadBalbin\\driver-app\\src\\components\\BannerCarousel.js: Identifier 'clearTimer' has already been declared. (83:8)\n\n  81 |   };\n  82 |\n> 83 |   const clearTimer = () => {\n     |         ^\n  84 |     if (timerRef.current) {\n  85 |       clearInterval(timerRef.current);\n  86 |       timerRef.current = null;]"]}
+{"_e":"metro:bundling:started","_t":1795927083344,"id":"8","platform":"web","environment":null,"entry":"src\\components\\BannerCarousel.js"}
+{"_e":"metro:bundling:started","_t":1795927083930,"id":"9","platform":"web","environment":null,"entry":"App.jsx"}
+{"_e":"metro:client_log","_t":1795927084172,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927084172,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927084172,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:client_log","_t":1795927085544,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927085544,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927085544,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:bundling:started","_t":1795927086680,"id":"b","platform":"web","environment":null,"entry":"src\\components\\BannerCarousel.js"}
+{"_e":"metro:client_log","_t":1795927087555,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927087555,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927087555,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:bundling:started","_t":1795927099389,"id":"c","platform":"web","environment":null,"entry":"src\\components\\BannerCarousel.js"}
+{"_e":"metro:client_log","_t":1795927100671,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927100671,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927100671,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:bundling:started","_t":1795927100690,"id":"d","platform":"web","environment":null,"entry":"src\\components\\BannerCarousel.js"}
+{"_e":"metro:client_log","_t":1795927101581,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927101581,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927101581,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:bundling:started","_t":1795927104801,"id":"e","platform":"web","environment":null,"entry":"App.jsx"}
+{"_e":"metro:client_log","_t":1795927106620,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927106620,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927106620,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:client_log","_t":1795927217282,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927217282,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927217282,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"metro:client_log","_t":1795927222832,"level":"log","data":["[BannerCarousel] Loaded 2 banners."]}
+{"_e":"metro:client_log","_t":1795927222832,"level":"log","data":["[BannerCarousel] Banner 0: https://res.cloudinary.com/kj4rhwyt/image/upload/v1791636615/loadbalbin_profiles/mzsfoggtmynqpygdyyuu.jpg"]}
+{"_e":"metro:client_log","_t":1795927222832,"level":"log","data":["[BannerCarousel] Banner 1: https://res.cloudinary.com/kj4rhwyt/image/upload/v1792401783/loadbalbin_profiles/ffkv06klv8msky8xjtqh.png"]}
+{"_e":"root:init","_t":1797149530454,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1797149530456,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797149530466,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1797149534595,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797149546391,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797149553730,"plugins":[]}
+{"_e":"metro:instantiate","_t":1797149574837,"atlas":false,"workers":8,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1797149819124,"id":"1","platform":"web","environment":null,"entry":"node_modules\\expo\\AppEntry.js"}
+{"_e":"metro:bundling:progress","_t":1797149819819,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797149821010,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797149823115,"id":"1","progress":0.010000000000000002,"total":1,"current":1}
+{"_e":"metro:bundling:progress","_t":1797149823347,"id":"1","progress":0.010000000000000002,"total":3,"current":1}
+{"_e":"metro:bundling:progress","_t":1797149825176,"id":"1","progress":0.04000000000000001,"total":3,"current":2}
+{"_e":"metro:bundling:progress","_t":1797149825437,"id":"1","progress":0.04000000000000001,"total":6,"current":2}
+{"_e":"metro:bundling:progress","_t":1797149827370,"id":"1","progress":0.09,"total":6,"current":3}
+{"_e":"metro:bundling:progress","_t":1797149827597,"id":"1","progress":0.14792899408284024,"total":13,"current":5}
+{"_e":"metro:bundling:progress","_t":1797149829395,"id":"1","progress":0.21301775147928997,"total":13,"current":6}
+{"_e":"metro:bundling:progress","_t":1797149829626,"id":"1","progress":0.2722117202268431,"total":23,"current":12}
+{"_e":"metro:bundling:progress","_t":1797149831436,"id":"1","progress":0.3194706994328922,"total":23,"current":13}
+{"_e":"metro:bundling:progress","_t":1797149831663,"id":"1","progress":0.45889698231009357,"total":31,"current":21}
+{"_e":"metro:bundling:progress","_t":1797149832330,"id":"1","progress":0.5036420395421437,"total":31,"current":22}
+{"_e":"metro:bundling:progress","_t":1797149833451,"id":"1","progress":0.5504682622268471,"total":31,"current":23}
+{"_e":"metro:bundling:progress","_t":1797149833681,"id":"1","progress":0.5504682622268471,"total":47,"current":28}
+{"_e":"metro:bundling:progress","_t":1797149834136,"id":"1","progress":0.5504682622268471,"total":47,"current":29}
+{"_e":"metro:bundling:progress","_t":1797149834356,"id":"1","progress":0.5504682622268471,"total":48,"current":29}
+{"_e":"metro:bundling:progress","_t":1797149835239,"id":"1","progress":0.5504682622268471,"total":48,"current":30}
+{"_e":"metro:bundling:progress","_t":1797149836012,"id":"1","progress":0.5504682622268471,"total":48,"current":31}
+{"_e":"metro:bundling:progress","_t":1797149836238,"id":"1","progress":0.5504682622268471,"total":83,"current":32}
+{"_e":"metro:bundling:progress","_t":1797149836465,"id":"1","progress":0.5504682622268471,"total":100,"current":45}
+{"_e":"metro:bundling:progress","_t":1797149857009,"id":"1","progress":0.5504682622268471,"total":100,"current":46}
+{"_e":"metro:bundling:progress","_t":1797149857231,"id":"1","progress":0.5504682622268471,"total":103,"current":48}
+{"_e":"metro:bundling:progress","_t":1797149858206,"id":"1","progress":0.5504682622268471,"total":103,"current":49}
+{"_e":"metro:bundling:progress","_t":1797149858306,"id":"1","progress":0.5504682622268471,"total":107,"current":53}
+{"_e":"metro:bundling:progress","_t":1797149858410,"id":"1","progress":0.5504682622268471,"total":109,"current":58}
+{"_e":"metro:bundling:progress","_t":1797149858516,"id":"1","progress":0.5504682622268471,"total":109,"current":61}
+{"_e":"metro:bundling:progress","_t":1797149858838,"id":"1","progress":0.5504682622268471,"total":109,"current":62}
+{"_e":"metro:bundling:progress","_t":1797149859494,"id":"1","progress":0.5504682622268471,"total":167,"current":90}
+{"_e":"metro:bundling:progress","_t":1797149863042,"id":"1","progress":0.5504682622268471,"total":167,"current":91}
+{"_e":"metro:bundling:progress","_t":1797149863261,"id":"1","progress":0.5504682622268471,"total":181,"current":95}
+{"_e":"metro:bundling:progress","_t":1797149863362,"id":"1","progress":0.5504682622268471,"total":205,"current":100}
+{"_e":"metro:bundling:progress","_t":1797149873808,"id":"1","progress":0.5504682622268471,"total":205,"current":101}
+{"_e":"metro:bundling:progress","_t":1797149874033,"id":"1","progress":0.5504682622268471,"total":205,"current":103}
+{"_e":"metro:bundling:progress","_t":1797149874040,"id":"1","progress":0.5504682622268471,"total":205,"current":104}
+{"_e":"metro:bundling:progress","_t":1797149874481,"id":"1","progress":0.5504682622268471,"total":205,"current":105}
+{"_e":"metro:bundling:progress","_t":1797149874749,"id":"1","progress":0.5504682622268471,"total":206,"current":108}
+{"_e":"metro:bundling:progress","_t":1797149875176,"id":"1","progress":0.5504682622268471,"total":208,"current":109}
+{"_e":"metro:bundling:progress","_t":1797149875396,"id":"1","progress":0.5504682622268471,"total":212,"current":115}
+{"_e":"metro:bundling:progress","_t":1797149875496,"id":"1","progress":0.5504682622268471,"total":248,"current":143}
+{"_e":"metro:bundling:progress","_t":1797149875605,"id":"1","progress":0.5504682622268471,"total":305,"current":192}
+{"_e":"metro:bundling:progress","_t":1797149875706,"id":"1","progress":0.5504682622268471,"total":305,"current":195}
+{"_e":"metro:bundling:progress","_t":1797149875752,"id":"1","progress":0.5504682622268471,"total":305,"current":196}
+{"_e":"metro:bundling:progress","_t":1797149875853,"id":"1","progress":0.5504682622268471,"total":306,"current":196}
+{"_e":"metro:bundling:progress","_t":1797149876253,"id":"1","progress":0.5504682622268471,"total":306,"current":197}
+{"_e":"metro:bundling:progress","_t":1797149876555,"id":"1","progress":0.5504682622268471,"total":317,"current":205}
+{"_e":"metro:bundling:progress","_t":1797149899860,"id":"1","progress":0.5504682622268471,"total":317,"current":206}
+{"_e":"metro:bundling:progress","_t":1797149899967,"id":"1","progress":0.5504682622268471,"total":318,"current":210}
+{"_e":"metro:bundling:progress","_t":1797149900021,"id":"1","progress":0.5504682622268471,"total":318,"current":211}
+{"_e":"metro:bundling:progress","_t":1797149901769,"id":"1","progress":0.5504682622268471,"total":335,"current":211}
+{"_e":"metro:bundling:progress","_t":1797149901773,"id":"1","progress":0.5504682622268471,"total":335,"current":212}
+{"_e":"metro:bundling:progress","_t":1797149902900,"id":"1","progress":0.5504682622268471,"total":335,"current":213}
+{"_e":"metro:bundling:progress","_t":1797149903122,"id":"1","progress":0.6572903699447796,"total":354,"current":287}
+{"_e":"metro:bundling:progress","_t":1797149903506,"id":"1","progress":0.6914284026465028,"total":368,"current":306}
+{"_e":"metro:bundling:progress","_t":1797149903511,"id":"1","progress":0.6959549267485822,"total":368,"current":307}
+{"_e":"metro:bundling:progress","_t":1797149903816,"id":"1","progress":0.6959549267485822,"total":392,"current":317}
+{"_e":"metro:bundling:progress","_t":1797149904659,"id":"1","progress":0.6959549267485822,"total":392,"current":318}
+{"_e":"metro:bundling:progress","_t":1797149904922,"id":"1","progress":0.6959549267485822,"total":394,"current":318}
+{"_e":"metro:bundling:progress","_t":1797149905284,"id":"1","progress":0.6959549267485822,"total":394,"current":319}
+{"_e":"metro:bundling:progress","_t":1797149905584,"id":"1","progress":0.6959549267485822,"total":408,"current":335}
+{"_e":"metro:bundling:progress","_t":1797149905590,"id":"1","progress":0.6959549267485822,"total":408,"current":336}
+{"_e":"metro:bundling:progress","_t":1797149905847,"id":"1","progress":0.7138031795216477,"total":419,"current":354}
+{"_e":"metro:bundling:progress","_t":1797149905855,"id":"1","progress":0.7178416618725116,"total":419,"current":355}
+{"_e":"metro:bundling:progress","_t":1797149906171,"id":"1","progress":0.7256515775034293,"total":432,"current":368}
+{"_e":"metro:bundling:progress","_t":1797149906177,"id":"1","progress":0.7296006944444444,"total":432,"current":369}
+{"_e":"metro:bundling:progress","_t":1797149906498,"id":"1","progress":0.762218441376779,"total":449,"current":392}
+{"_e":"metro:bundling:progress","_t":1797149906775,"id":"1","progress":0.7661122712684957,"total":449,"current":393}
+{"_e":"metro:bundling:progress","_t":1797149907365,"id":"1","progress":0.7665975308641975,"total":450,"current":394}
+{"_e":"metro:bundling:progress","_t":1797149907832,"id":"1","progress":0.7704938271604939,"total":450,"current":395}
+{"_e":"metro:bundling:progress","_t":1797149908061,"id":"1","progress":0.7704938271604939,"total":463,"current":404}
+{"_e":"metro:bundling:progress","_t":1797149908065,"id":"1","progress":0.7704938271604939,"total":463,"current":405}
+{"_e":"metro:bundling:progress","_t":1797149908296,"id":"1","progress":0.798146034978928,"total":469,"current":419}
+{"_e":"metro:bundling:progress","_t":1797149908300,"id":"1","progress":0.8019603475161506,"total":469,"current":420}
+{"_e":"metro:bundling:progress","_t":1797149908545,"id":"1","progress":0.8484413145966785,"total":469,"current":432}
+{"_e":"metro:bundling:progress","_t":1797149908549,"id":"1","progress":0.8523738299062106,"total":469,"current":433}
+{"_e":"metro:bundling:progress","_t":1797149908771,"id":"1","progress":0.901297868931261,"total":474,"current":450}
+{"_e":"metro:bundling:progress","_t":1797149909907,"id":"1","progress":0.905308088091296,"total":474,"current":451}
+{"_e":"metro:bundling:progress","_t":1797149910146,"id":"1","progress":0.9152768625783825,"total":485,"current":464}
+{"_e":"metro:bundling:progress","_t":1797149910150,"id":"1","progress":0.9192262727176108,"total":485,"current":465}
+{"_e":"metro:bundling:progress","_t":1797149910375,"id":"1","progress":0.9351089382506111,"total":485,"current":469}
+{"_e":"metro:bundling:progress","_t":1797149910605,"id":"1","progress":0.9391008608778829,"total":485,"current":470}
+{"_e":"metro:bundling:progress","_t":1797149910827,"id":"1","progress":0.9395912529639805,"total":489,"current":474}
+{"_e":"metro:bundling:progress","_t":1797149911499,"id":"1","progress":0.943559955001861,"total":489,"current":475}
+{"_e":"metro:bundling:progress","_t":1797149911742,"id":"1","progress":0.943559955001861,"total":496,"current":477}
+{"_e":"metro:bundling:progress","_t":1797149911972,"id":"1","progress":0.943559955001861,"total":496,"current":478}
+{"_e":"metro:bundling:progress","_t":1797149912192,"id":"1","progress":0.9561369992195629,"total":496,"current":485}
+{"_e":"metro:bundling:progress","_t":1797149912651,"id":"1","progress":0.9600838969823101,"total":496,"current":486}
+{"_e":"metro:bundling:progress","_t":1797149912879,"id":"1","progress":0.9680020811654527,"total":496,"current":488}
+{"_e":"metro:bundling:progress","_t":1797149913099,"id":"1","progress":0.971973367585848,"total":496,"current":489}
+{"_e":"metro:bundling:progress","_t":1797149913575,"id":"1","progress":0.987964001311693,"total":497,"current":494}
+{"_e":"metro:bundling:progress","_t":1797149913798,"id":"1","progress":0.9919679040034978,"total":497,"current":495}
+{"_e":"metro:bundling:progress","_t":1797149913906,"id":"1","progress":0.9959799035662668,"total":497,"current":496}
+{"_e":"metro:bundling:progress","_t":1797149918136,"id":"1","progress":0.999,"total":497,"current":497}
+{"_e":"metro:bundling:done","_t":1797149920141,"id":"1","total":497,"ms":100322.3816}
+{"_e":"metro:client_log","_t":1797149931512,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1797149931512,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"root:init","_t":1797270230729,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1797270230733,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797270230741,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1797270232724,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797270235517,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797270237483,"plugins":[]}
+{"_e":"metro:instantiate","_t":1797270246722,"atlas":false,"workers":8,"host":"::","port":8081}
+{"_e":"root:init","_t":1797270339927,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1797270339934,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797270339947,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1797270341876,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797270344069,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797270345597,"plugins":[]}
+{"_e":"metro:instantiate","_t":1797270359334,"atlas":false,"workers":8,"host":"::","port":8082}
+{"_e":"metro:bundling:started","_t":1797270369976,"id":"1","platform":"web","environment":null,"entry":"node_modules\\expo\\AppEntry.js"}
+{"_e":"metro:bundling:progress","_t":1797270369976,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797270370709,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797270372030,"id":"1","progress":0.010000000000000002,"total":1,"current":1}
+{"_e":"metro:bundling:progress","_t":1797270372229,"id":"1","progress":0.010000000000000002,"total":3,"current":1}
+{"_e":"metro:bundling:progress","_t":1797270373274,"id":"1","progress":0.04000000000000001,"total":3,"current":2}
+{"_e":"metro:bundling:progress","_t":1797270373461,"id":"1","progress":0.04000000000000001,"total":44,"current":3}
+{"_e":"metro:bundling:progress","_t":1797270373924,"id":"1","progress":0.04000000000000001,"total":44,"current":4}
+{"_e":"metro:bundling:progress","_t":1797270374115,"id":"1","progress":0.09467455621301776,"total":143,"current":44}
