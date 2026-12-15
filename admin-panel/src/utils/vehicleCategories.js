@@ -109,9 +109,12 @@ export const isPassengerCategory = (categoryOrVehicle) => {
   let vehicleType = null;
   if (typeof categoryOrVehicle === 'string') {
     cat = categoryOrVehicle;
+    if (VEHICLE_TYPES.includes(cat.toLowerCase())) {
+      vehicleType = cat;
+    }
   } else {
     cat = categoryOrVehicle.serviceCategory || categoryOrVehicle.category || categoryOrVehicle.vehicle?.serviceCategory;
-    vehicleType = categoryOrVehicle.vehicleType || categoryOrVehicle.vehicle?.vehicleType;
+    vehicleType = categoryOrVehicle.vehicleType || categoryOrVehicle.type || categoryOrVehicle.vehicle?.vehicleType;
   }
 
   if (vehicleType) {

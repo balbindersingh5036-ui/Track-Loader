@@ -92,3 +92,39 @@ test('Goods Transport simulator preserves weight, loading, unloading, waiting, a
   assert.equal(res.extraDistanceCharge, 60);
   assert.equal(res.finalFare, 645);
 });
+
+import {
+  isPassengerCategory,
+  isGoodsCategory,
+  canonicalizeServiceCategory,
+  SERVICE_CATEGORIES
+} from '../src/utils/vehicleCategories.js';
+
+test('isPassengerCategory & isGoodsCategory resolve both canonical categories and vehicleType strings', () => {
+  // Canonical category strings
+  assert.equal(isPassengerCategory('EV_PASSENGER'), true);
+  assert.equal(isPassengerCategory('TAXI'), true);
+  assert.equal(isPassengerCategory('GOODS_TRANSPORT'), false);
+  assert.equal(isGoodsCategory('GOODS_TRANSPORT'), true);
+
+  // Individual passenger vehicleType strings
+  for (const vt of EV_AND_TAXI_TYPES) {
+    assert.equal(isPassengerCategory(vt), true, `${vt} must be recognized as passenger`);
+    assert.equal(isGoodsCategory(vt), false, `${vt} must NOT be recognized as goods`);
+    assert.equal(
+      isPassengerCategory({ type: vt, category: vt.includes('electric') ? 'EV_PASSENGER' : 'TAXI' }),
+      true
+    );
+  }
+
+  // Individual goods vehicleType strings
+  for (const vt of ['mini-truck', 'pickup', 'small-truck', 'medium-truck', 'large-truck', 'electric-cargo-loader']) {
+    assert.equal(isPassengerCategory(vt), false, `${vt} must NOT be recognized as passenger`);
+    assert.equal(isGoodsCategory(vt), true, `${vt} must be recognized as goods`);
+    assert.equal(isPassengerCategory({ type: vt, category: 'GOODS_TRANSPORT' }), false);
+  }
+
+  assert.equal(canonicalizeServiceCategory('EV_PASSENGER'), SERVICE_CATEGORIES.EV_PASSENGER);
+  assert.equal(canonicalizeServiceCategory('TAXI'), SERVICE_CATEGORIES.TAXI);
+  assert.equal(canonicalizeServiceCategory('GOODS_TRANSPORT'), SERVICE_CATEGORIES.GOODS_TRANSPORT);
+});

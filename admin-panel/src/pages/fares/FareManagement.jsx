@@ -168,7 +168,7 @@ export default function FareManagement() {
     }
 
     const targetType = item.type || item.vehicleType;
-    const isPassenger = isPassengerCategory(targetType);
+    const isPassenger = isPassengerCategory(item);
     const isNewRecord = !item.hasFare && !item.fare;
 
     setEditingTarget(item);
@@ -193,7 +193,7 @@ export default function FareManagement() {
     if (!editingTarget) return;
 
     const targetType = editingTarget.type || editingTarget.vehicleType;
-    const isPassenger = isPassengerCategory(targetType);
+    const isPassenger = isPassengerCategory(editingTarget);
 
     const baseFare = Number(editForm.baseFare || 0);
     const includedDistanceKm = isPassenger ? Number(editForm.includedDistanceKm || 0) : 0;
@@ -512,7 +512,7 @@ export default function FareManagement() {
                   .filter((c) => categoryTab === 'ALL' || c.category === categoryTab)
                   .map((c) => {
                   const hasRates = c.perKmRate != null;
-                  const isPassenger = isPassengerCategory(c.type);
+                  const isPassenger = isPassengerCategory(c);
                   return (
                     <tr key={c.type} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '14px 18px' }}>
@@ -663,7 +663,7 @@ export default function FareManagement() {
             </p>
 
             <form onSubmit={handleReviewChanges}>
-              {isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? (
+              {isPassengerCategory(editingTarget) ? (
                 <>
                   {/* PASSENGER FARE FIELDS ONLY (EV Passenger & Taxi) */}
                   <div style={{ marginBottom: '16px' }}>
