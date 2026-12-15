@@ -868,19 +868,50 @@ export const cancelBooking = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { reason } = req.body;
+    const { reason } = req.body || {};
     if (!mongoose.Types.ObjectId.isValid(id)) return errorResponse(res, "Invalid ID", 400);
 
     const booking = await Booking.findOne({ _id: id, customer: req.user._id });
-    if (!booking) return errorResponse(res, "Not found", 404);
-    if (!["pending", "accepted"].includes(booking.bookingStatus)) return errorResponse(res, "Cannot cancel now", 400);
+    if (!booking) {
+      const existingBooking = await Booking.findById(id).select("customer");
+      if (existingBooking) {
+        return errorResponse(res, "Access denied", 403);
+      }
+      return errorResponse(res, "Not found", 404);
+    }
+    if (booking.bookingStatus === "cancelled" || booking.cancelledAt) {
+      return errorResponse(res, "Booking is already cancelled", 409);
+    }
+    if (
+      !["pending", "accepted"].includes(booking.bookingStatus) ||
+      booking.startedAt ||
+      booking.tripCompletedAt ||
+      booking.completedAt
+    ) {
+      return errorResponse(res, "Cannot cancel after trip has started or completed", 400);
+    }
 
     const now = new Date();
     const assignedDriver = booking.driver ? await Driver.findById(booking.driver) : null;
     const cancelledBooking = await Booking.findOneAndUpdate(
-      { _id: id, customer: req.user._id, bookingStatus: { $in: ["pending", "accepted"] } },
       {
-        $set: { bookingStatus: "cancelled", cancellationReason: reason || "", cancelledAt: now },
+        _id: id,
+        customer: req.user._id,
+        bookingStatus: { $in: ["pending", "accepted"] },
+        startedAt: null,
+        tripCompletedAt: null,
+        completedAt: null,
+        cancelledAt: null
+      },
+      {
+        $set: {
+          bookingStatus: "cancelled",
+          cancellationReason: typeof reason === "string" ? reason.trim() : "",
+          cancelledAt: now,
+          startOtpHash: null,
+          startOtpEncrypted: null,
+          startOtpExpiresAt: null
+        },
         $push: {
           assignmentHistory: {
             action: "cancelled",
@@ -888,7 +919,7 @@ export const cancelBooking = async (req, res) => {
             actorRole: "customer",
             driver: booking.driver || null,
             vehicle: booking.vehicle || null,
-            reason: reason || "",
+            reason: typeof reason === "string" ? reason.trim() : "",
             occurredAt: now
           }
         }
@@ -901,17 +932,19 @@ export const cancelBooking = async (req, res) => {
 
     if (assignedDriver) {
       await notifyDriver(assignedDriver.user, "Booking Cancelled", `Booking ${booking.bookingId} has been cancelled`, booking._id);
+      emitBookingEvent(cancelledBooking, "booking:cancelled", assignedDriver.user);
     }
     if (booking.agency) {
       const assignedAgency = await Agency.findById(booking.agency);
       if (assignedAgency?.owner) {
         await notifyDriver(assignedAgency.owner, "Customer Cancelled Booking", `Customer cancelled booking ${booking.bookingId}.`, booking._id);
+        emitBookingEvent(cancelledBooking, "booking:cancelled", assignedAgency.owner);
       }
     }
     await notifyAdmins("Booking Cancelled", `Booking ${booking.bookingId} was cancelled`, booking._id);
-    emitBookingEvent(cancelledBooking, "booking:cancelled");
+    emitBookingEvent(cancelledBooking, "booking:cancelled", booking.customer);
 
-    return successResponse(res, { booking: cancelledBooking }, "Booking cancelled");
+    return successResponse(res, { booking: stripStartOtpFields(cancelledBooking) }, "Booking cancelled");
   } catch (error) {
     return errorResponse(res, "Failed to cancel", 500);
   }

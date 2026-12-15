@@ -26,4 +26,10 @@ test("driver-app App.jsx gates passenger Start Trip behind 6-digit OTP modal and
   assert.match(source, /boxSizing:\s*'border-box'/);
   assert.match(source, /minWidth:\s*0,\s*width:\s*0/);
   assert.match(source, /flexDirection:\s*'row',\s*flexWrap:\s*'wrap'/);
+  assert.match(source, /trips\.find\(\(t\) => t\.bookingStatus === 'in-progress' && t\.startedAt && !t\.tripCompletedAt\)/);
+  assert.match(source, /label=\{actionLoadingId === activeTrip\._id \? 'Completing…' : 'Complete Trip'\}/);
+  assert.match(source, /Use Estimated Route Distance/);
+  assert.match(source, /actualDistanceKm:\s*parsedDist/);
+  assert.match(source, /TRIP COMPLETED · COLLECT CASH/);
+  assert.match(source, /PAYMENT PENDING/);
 });

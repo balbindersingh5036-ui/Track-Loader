@@ -30,6 +30,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [generatingOtp, setGeneratingOtp] = useState(false);
   const [otpActionError, setOtpActionError] = useState("");
+  const [cancelSuccess, setCancelSuccess] = useState("");
   const [error, setError] = useState("");
   const [paymentInfo, setPaymentInfo] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState(null);
@@ -124,32 +125,26 @@ export default function BookingDetailsScreen({ route, navigation }) {
   }, [booking?._id, booking?.bookingId, load]);
 
   const cancel = async () => {
-    if (!booking || busy) return;
+    if (!booking?._id || busy) return;
     setBusy(true);
-    Alert.alert(
-      "Cancel Booking?",
-      "Are you sure you want to cancel this transport request?",
-      [
-        { text: "Keep Booking", style: "cancel", onPress: () => setBusy(false) },
-        {
-          text: "Cancel Booking",
-          style: "destructive",
-          onPress: async () => {
-            setError("");
-            try {
-              const updated = await bookingService.cancelBooking(booking._id, reason.trim());
-              setBooking(updated);
-              setShowCancelInput(false);
-            } catch (requestError) {
-              setError(getErrorMessage(requestError));
-            } finally {
-              setBusy(false);
-            }
-          }
-        }
-      ],
-      { cancelable: true, onDismiss: () => setBusy(false) }
-    );
+    setError("");
+    setCancelSuccess("");
+    try {
+      const updated = await bookingService.cancelBooking(booking._id, reason.trim());
+      setBooking((prev) => ({
+        ...prev,
+        ...updated,
+        bookingStatus: updated?.bookingStatus || "cancelled"
+      }));
+      setShowCancelInput(false);
+      setReason("");
+      setCancelSuccess("Booking cancelled successfully.");
+      loadDetails().catch(() => {});
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const createPaymentOrder = async (paymentPurpose = "initial") => {
@@ -295,7 +290,12 @@ export default function BookingDetailsScreen({ route, navigation }) {
     );
   }
 
-  const isCancellable = ["pending", "accepted"].includes(booking.bookingStatus);
+  const isCancellable =
+    ["pending", "accepted"].includes(booking.bookingStatus) &&
+    !booking.startedAt &&
+    !booking.tripCompletedAt &&
+    !booking.completedAt &&
+    !booking.cancelledAt;
   const isCompleted = booking.bookingStatus === "completed";
   const isTripCompletedPendingCash = booking.bookingStatus === "in-progress" && Boolean(booking.tripCompletedAt);
   const canRateBooking = isCompleted && ((booking.paymentMethod || "COD") !== "COD" || booking.paymentStatus === "paid");
@@ -812,6 +812,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
       </Card>
 
       {error ? <Notice message={error} /> : null}
+      {cancelSuccess ? <Notice type="success" message={cancelSuccess} /> : null}
 
       {/* ACTIONS */}
       <View style={styles.actionContainer}>
@@ -847,13 +848,20 @@ export default function BookingDetailsScreen({ route, navigation }) {
                   <Button
                     title="Dismiss"
                     secondary
-                    onPress={() => setShowCancelInput(false)}
+                    disabled={busy}
+                    onPress={() => {
+                      if (busy) return;
+                      setShowCancelInput(false);
+                      setReason("");
+                      setError("");
+                    }}
                     style={{ flex: 1, minHeight: 40 }}
                   />
                   <Button
                     title="Confirm Cancel"
                     danger
                     loading={busy}
+                    disabled={busy}
                     onPress={cancel}
                     style={{ flex: 1, minHeight: 40 }}
                   />
