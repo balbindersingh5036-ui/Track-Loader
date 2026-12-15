@@ -7,6 +7,7 @@ export const calculateFinalPricingSnapshot = ({
   actualDistanceKm,
   recalculateDistance = true,
   initialBaseFare = 0,
+  includedDistanceKm = 0,
   distanceRatePerKm = 0,
   minimumFare = 0,
   weightCharge = 0,
@@ -31,8 +32,9 @@ export const calculateFinalPricingSnapshot = ({
   const billableDistanceKm = hasActualDistance
     ? Math.min(Number(actualDistanceKm), Number(estimatedDistanceKm || 0))
     : Number(estimatedDistanceKm || 0);
+  const chargeableDistanceKm = Math.max(0, billableDistanceKm - Number(includedDistanceKm || 0));
   const distanceCharge = hasActualDistance
-    ? Number((billableDistanceKm * Number(distanceRatePerKm || 0)).toFixed(2))
+    ? Number((chargeableDistanceKm * Number(distanceRatePerKm || 0)).toFixed(2))
     : 0;
   const recalculatedBaseFare = hasActualDistance
     ? Number(Math.max(

@@ -67,6 +67,7 @@ export const createFare = async (data, createdBy = null) => {
     payload.history = [
       {
         baseFare: Number(data.baseFare || 0),
+        includedDistanceKm: Number(data.includedDistanceKm || 0),
         perKmRate: Number(data.perKmRate),
         perTonRate: Number(data.perTonRate || 0),
         minimumFare: Number(data.minimumFare),
@@ -98,6 +99,7 @@ export const updateFare = async (id, data, updatedBy = null) => {
   // Record history when rate fields are modified
   if (
     data.baseFare !== undefined ||
+    data.includedDistanceKm !== undefined ||
     data.perKmRate !== undefined ||
     data.perTonRate !== undefined ||
     data.minimumFare !== undefined ||
@@ -109,6 +111,7 @@ export const updateFare = async (id, data, updatedBy = null) => {
   ) {
     const historyEntry = {
       baseFare: data.baseFare !== undefined ? Number(data.baseFare) : (current.baseFare || 0),
+      includedDistanceKm: data.includedDistanceKm !== undefined ? Number(data.includedDistanceKm) : (current.includedDistanceKm || 0),
       perKmRate: data.perKmRate !== undefined ? Number(data.perKmRate) : current.perKmRate,
       perTonRate: data.perTonRate !== undefined ? Number(data.perTonRate) : current.perTonRate,
       minimumFare: data.minimumFare !== undefined ? Number(data.minimumFare) : current.minimumFare,
@@ -232,6 +235,7 @@ export const calculateFareBreakdown = async ({
   }
 
   const baseFare = Number(fareConfig.baseFare || 0);
+  const includedDistanceKm = isPassenger ? Number(fareConfig.includedDistanceKm || 0) : 0;
   const ratePerKm = Number(fareConfig.perKmRate || 0);
   const ratePerTon = Number(fareConfig.perTonRate || 0);
   const minimumFare = Number(fareConfig.minimumFare || 0);
@@ -242,8 +246,9 @@ export const calculateFareBreakdown = async ({
   const cargoWeightKg = isPassenger ? 0 : Number((weightUnit === "ton" ? numericWeight * 1000 : (numericWeight || 0)).toFixed(2));
   const weightInTon = isPassenger ? 0 : Number((cargoWeightKg / 1000).toFixed(4));
 
-  // Distance Charge = Actual ORS Road Distance KM × Rate Per KM
-  const distanceCharge = Number((numericDistance * ratePerKm).toFixed(2));
+  // Distance Charge = MAX(0, Actual ORS Road Distance KM - Included Distance KM) × Rate Per KM
+  const billableDistanceKm = Number(Math.max(0, numericDistance - includedDistanceKm).toFixed(2));
+  const distanceCharge = Number((billableDistanceKm * ratePerKm).toFixed(2));
 
   // Weight Charge = Weight in Ton × Rate Per Ton (strictly 0 for passenger)
   const weightCharge = isPassenger ? 0 : Number((weightInTon * ratePerTon).toFixed(2));
@@ -283,6 +288,8 @@ export const calculateFareBreakdown = async ({
     category: vehicleType,
     fareConfig,
     baseFare,
+    includedDistanceKm,
+    billableDistanceKm,
     ratePerKm,
     ratePerTon,
     minimumFare,
@@ -382,6 +389,8 @@ export const calculateMultiVehicleFareQuotes = async ({
       vehicleType: fare.vehicleType,
       category: getServiceCategoryForVehicleType(fare.vehicleType),
       baseFare: breakdown.baseFare,
+      includedDistanceKm: breakdown.includedDistanceKm,
+      billableDistanceKm: breakdown.billableDistanceKm,
       ratePerKm: breakdown.ratePerKm,
       ratePerTon: breakdown.ratePerTon,
       minimumFare: breakdown.minimumFare,

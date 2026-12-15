@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import fareService from '../../services/fareService';
 import { isPassengerCategory } from '../../utils/vehicleCategories';
+import { calculateSimulatorBreakdown, SIMULATOR_TABS } from '../../utils/fareSimulator';
 import {
   Calculator,
   CheckCircle2,
@@ -48,6 +49,7 @@ export default function FareManagement() {
   const [editingTarget, setEditingTarget] = useState(null); // category object or fare object
   const [editForm, setEditForm] = useState({
     baseFare: '0',
+    includedDistanceKm: '0',
     perKmRate: '',
     perTonRate: '',
     minimumFare: '',
@@ -62,11 +64,32 @@ export default function FareManagement() {
   const [confirmData, setConfirmData] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Live Simulator state
-  const [calcCategory, setCalcCategory] = useState('medium-truck');
-  const [calcDistance, setCalcDistance] = useState(100);
+  // Independent Simulator states (EV Passenger, Taxi, Goods Transport)
+  const [simTab, setSimTab] = useState('EV_PASSENGER');
+  const [simVehicles, setSimVehicles] = useState({
+    EV_PASSENGER: 'electric-rickshaw',
+    TAXI: 'sedan',
+    GOODS_TRANSPORT: 'medium-truck'
+  });
+  const [simDistances, setSimDistances] = useState({
+    EV_PASSENGER: 10,
+    TAXI: 10,
+    GOODS_TRANSPORT: 100
+  });
+  const [simWaitingMinutes, setSimWaitingMinutes] = useState({
+    EV_PASSENGER: 0,
+    TAXI: 0,
+    GOODS_TRANSPORT: 0
+  });
+  const [simNightFlags, setSimNightFlags] = useState({
+    EV_PASSENGER: false,
+    TAXI: false
+  });
   const [calcWeight, setCalcWeight] = useState(2000);
   const [calcWeightUnit, setCalcWeightUnit] = useState('kg');
+  const [goodsLoadingReq, setGoodsLoadingReq] = useState(false);
+  const [goodsUnloadingReq, setGoodsUnloadingReq] = useState(false);
+  const [goodsExtraKm, setGoodsExtraKm] = useState(0);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -111,6 +134,7 @@ export default function FareManagement() {
           hasFare: Boolean(matchingFare),
           fare: matchingFare || null,
           baseFare: matchingFare?.baseFare ?? c.baseFare ?? 0,
+          includedDistanceKm: matchingFare?.includedDistanceKm ?? c.includedDistanceKm ?? 0,
           perKmRate: matchingFare?.perKmRate ?? c.perKmRate ?? null,
           perTonRate: matchingFare?.perTonRate ?? c.perTonRate ?? null,
           minimumFare: matchingFare?.minimumFare ?? c.minimumFare ?? null,
@@ -126,15 +150,12 @@ export default function FareManagement() {
       });
 
       setCategories(mergedCats);
-      if (mergedCats.length > 0 && !calcCategory) {
-        setCalcCategory(mergedCats[0].type);
-      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load vehicle pricing data.');
     } finally {
       setLoading(false);
     }
-  }, [calcCategory]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -146,12 +167,17 @@ export default function FareManagement() {
       return;
     }
 
+    const targetType = item.type || item.vehicleType;
+    const isPassenger = isPassengerCategory(targetType);
+    const isNewRecord = !item.hasFare && !item.fare;
+
     setEditingTarget(item);
     setEditForm({
-      baseFare: String(item.baseFare ?? 0),
-      perKmRate: item.perKmRate != null ? String(item.perKmRate) : '',
+      baseFare: isPassenger && isNewRecord ? '100' : String(item.baseFare ?? 0),
+      includedDistanceKm: isPassenger && isNewRecord ? '5' : String(item.includedDistanceKm ?? 0),
+      perKmRate: isPassenger && isNewRecord ? '20' : (item.perKmRate != null ? String(item.perKmRate) : ''),
       perTonRate: item.perTonRate != null ? String(item.perTonRate) : '',
-      minimumFare: item.minimumFare != null ? String(item.minimumFare) : '',
+      minimumFare: isPassenger && isNewRecord ? '100' : (item.minimumFare != null ? String(item.minimumFare) : ''),
       loadingCharge: String(item.loadingCharge ?? 0),
       unloadingCharge: String(item.unloadingCharge ?? 0),
       waitingCharge: String(item.waitingCharge ?? 0),
@@ -170,24 +196,26 @@ export default function FareManagement() {
     const isPassenger = isPassengerCategory(targetType);
 
     const baseFare = Number(editForm.baseFare || 0);
+    const includedDistanceKm = isPassenger ? Number(editForm.includedDistanceKm || 0) : 0;
     const perKmRate = Number(editForm.perKmRate);
     const perTonRate = isPassenger ? 0 : Number(editForm.perTonRate);
     const minimumFare = Number(editForm.minimumFare);
     const loadingCharge = isPassenger ? 0 : Number(editForm.loadingCharge);
     const unloadingCharge = isPassenger ? 0 : Number(editForm.unloadingCharge);
     const waitingCharge = Number(editForm.waitingCharge);
-    const extraDistanceCharge = Number(editForm.extraDistanceCharge);
+    const extraDistanceCharge = isPassenger ? 0 : Number(editForm.extraDistanceCharge);
     const nightChargePercent = Number(editForm.nightChargePercent || 0);
 
     if (
       !Number.isFinite(baseFare) || baseFare < 0 ||
+      (isPassenger && (!Number.isFinite(includedDistanceKm) || includedDistanceKm < 0)) ||
       !Number.isFinite(perKmRate) || perKmRate < 0 ||
       (!isPassenger && (!Number.isFinite(perTonRate) || perTonRate < 0)) ||
       !Number.isFinite(minimumFare) || minimumFare < 0 ||
       (!isPassenger && (!Number.isFinite(loadingCharge) || loadingCharge < 0)) ||
       (!isPassenger && (!Number.isFinite(unloadingCharge) || unloadingCharge < 0)) ||
       !Number.isFinite(waitingCharge) || waitingCharge < 0 ||
-      !Number.isFinite(extraDistanceCharge) || extraDistanceCharge < 0 ||
+      (!isPassenger && (!Number.isFinite(extraDistanceCharge) || extraDistanceCharge < 0)) ||
       !Number.isFinite(nightChargePercent) || nightChargePercent < 0 || nightChargePercent > 500
     ) {
       setError('Please enter valid, non-negative numbers for all required rate fields.');
@@ -195,12 +223,14 @@ export default function FareManagement() {
     }
 
     setConfirmData({
-      category: editingTarget.type || editingTarget.vehicleType,
-      categoryLabel: editingTarget.label || editingTarget.type || editingTarget.vehicleType,
+      category: targetType,
+      categoryLabel: editingTarget.label || targetType,
+      isPassenger,
       fareId: editingTarget.fare?._id || editingTarget._id || null,
       isNew: !editingTarget.hasFare && !editingTarget.fare && !editingTarget._id,
       current: {
         baseFare: editingTarget.baseFare ?? 0,
+        includedDistanceKm: editingTarget.includedDistanceKm ?? 0,
         perKmRate: editingTarget.perKmRate ?? 0,
         perTonRate: editingTarget.perTonRate ?? 0,
         minimumFare: editingTarget.minimumFare ?? 0,
@@ -212,6 +242,7 @@ export default function FareManagement() {
       },
       newRates: {
         baseFare,
+        includedDistanceKm,
         perKmRate,
         perTonRate,
         minimumFare,
@@ -230,32 +261,33 @@ export default function FareManagement() {
     setError('');
 
     try {
+      const payload = confirmData.isPassenger
+        ? {
+            baseFare: confirmData.newRates.baseFare,
+            includedDistanceKm: confirmData.newRates.includedDistanceKm,
+            perKmRate: confirmData.newRates.perKmRate,
+            minimumFare: confirmData.newRates.minimumFare,
+            waitingCharge: confirmData.newRates.waitingCharge,
+            nightChargePercent: confirmData.newRates.nightChargePercent
+          }
+        : {
+            perKmRate: confirmData.newRates.perKmRate,
+            perTonRate: confirmData.newRates.perTonRate,
+            minimumFare: confirmData.newRates.minimumFare,
+            loadingCharge: confirmData.newRates.loadingCharge,
+            unloadingCharge: confirmData.newRates.unloadingCharge,
+            waitingCharge: confirmData.newRates.waitingCharge,
+            extraDistanceCharge: confirmData.newRates.extraDistanceCharge
+          };
+
       if (confirmData.isNew) {
         await fareService.createFare({
           vehicleType: confirmData.category,
-          baseFare: confirmData.newRates.baseFare,
-          perKmRate: confirmData.newRates.perKmRate,
-          perTonRate: confirmData.newRates.perTonRate,
-          minimumFare: confirmData.newRates.minimumFare,
-          loadingCharge: confirmData.newRates.loadingCharge,
-          unloadingCharge: confirmData.newRates.unloadingCharge,
-          waitingCharge: confirmData.newRates.waitingCharge,
-          extraDistanceCharge: confirmData.newRates.extraDistanceCharge,
-          nightChargePercent: confirmData.newRates.nightChargePercent
+          ...payload
         });
         setSuccess(`Dynamic pricing configured successfully for ${confirmData.categoryLabel}!`);
       } else {
-        await fareService.updateFare(confirmData.fareId, {
-          baseFare: confirmData.newRates.baseFare,
-          perKmRate: confirmData.newRates.perKmRate,
-          perTonRate: confirmData.newRates.perTonRate,
-          minimumFare: confirmData.newRates.minimumFare,
-          loadingCharge: confirmData.newRates.loadingCharge,
-          unloadingCharge: confirmData.newRates.unloadingCharge,
-          waitingCharge: confirmData.newRates.waitingCharge,
-          extraDistanceCharge: confirmData.newRates.extraDistanceCharge,
-          nightChargePercent: confirmData.newRates.nightChargePercent
-        });
+        await fareService.updateFare(confirmData.fareId, payload);
         setSuccess(`Dynamic pricing updated successfully for ${confirmData.categoryLabel}!`);
       }
 
@@ -301,21 +333,20 @@ export default function FareManagement() {
     return `${formatted}${updater}`;
   };
 
-  // Live Simulator calculation
-  const selectedCat = categories.find((c) => c.type === calcCategory);
-  const isCalcPassenger = isPassengerCategory(calcCategory);
-  const simBaseFare = selectedCat?.baseFare || 0;
-  const ratePerKm = selectedCat?.perKmRate || 0;
-  const ratePerTon = isCalcPassenger ? 0 : (selectedCat?.perTonRate || 0);
-  const minFare = selectedCat?.minimumFare || 0;
-
-  const numericWeight = Number(calcWeight) || 0;
-  const weightInTon = isCalcPassenger ? 0 : (calcWeightUnit === 'ton' ? numericWeight : numericWeight / 1000);
-  const distanceKm = Number(calcDistance) || 0;
-  const distCharge = distanceKm * ratePerKm;
-  const wtCharge = isCalcPassenger ? 0 : weightInTon * ratePerTon;
-  const formulaTotal = simBaseFare + distCharge + wtCharge;
-  const finalCalculatedFare = Math.max(formulaTotal, minFare);
+  // Live Simulator calculation for active simulator tab
+  const simCategoryVehicles = categories.filter((c) => c.category === simTab);
+  const activeSimVehicleType = simVehicles[simTab] || simCategoryVehicles[0]?.type || '';
+  const activeSimConfig = categories.find((c) => c.type === activeSimVehicleType) || null;
+  const simResult = calculateSimulatorBreakdown(simTab, activeSimConfig, {
+    distanceKm: simDistances[simTab],
+    waitingMinutes: simWaitingMinutes[simTab],
+    applyNightCharge: simTab !== 'GOODS_TRANSPORT' ? simNightFlags[simTab] : false,
+    weight: calcWeight,
+    weightUnit: calcWeightUnit,
+    loadingRequired: goodsLoadingReq,
+    unloadingRequired: goodsUnloadingReq,
+    extraDistanceKm: goodsExtraKm
+  });
 
   return (
     <div style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto', color: '#1e293b' }}>
@@ -495,6 +526,11 @@ export default function FareManagement() {
 
                       <td style={{ padding: '14px 18px', fontWeight: '700', color: hasRates ? '#0f172a' : '#94a3b8', fontSize: '14px' }}>
                         {hasRates ? `₹${c.baseFare ?? 0}` : '—'}
+                        {isPassenger && hasRates && c.includedDistanceKm > 0 ? (
+                          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: '500' }}>
+                            Incl. {c.includedDistanceKm} km
+                          </div>
+                        ) : null}
                       </td>
 
                       <td style={{ padding: '14px 18px', fontWeight: '700', color: hasRates ? '#0284c7' : '#94a3b8', fontSize: '15px' }}>
@@ -627,121 +663,213 @@ export default function FareManagement() {
             </p>
 
             <form onSubmit={handleReviewChanges}>
-              {/* FIELD 0: Base Fare */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                  Base Fare (₹)
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="e.g. 25.00"
-                    value={editForm.baseFare}
-                    onChange={(e) => setEditForm({ ...editForm, baseFare: e.target.value })}
-                    style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
-                  />
-                </div>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Fixed starting charge per trip (optional, default ₹0).</span>
-              </div>
+              {isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? (
+                <>
+                  {/* PASSENGER FARE FIELDS ONLY (EV Passenger & Taxi) */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      1. Base Fare (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 100"
+                        value={editForm.baseFare}
+                        onChange={(e) => setEditForm({ ...editForm, baseFare: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Starting base fare covering the included distance.</span>
+                  </div>
 
-              {/* FIELD 1: Rate Per KM */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                  1. Rate Per KM (₹) *
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    placeholder="e.g. 22.00"
-                    value={editForm.perKmRate}
-                    onChange={(e) => setEditForm({ ...editForm, perKmRate: e.target.value })}
-                    style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
-                  />
-                </div>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Applied to actual OpenRouteService (ORS) road distance.</span>
-              </div>
-
-              {/* FIELD 2: Rate Per Ton (Cargo only) */}
-              {!isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) && (
-                <div style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    2. Rate Per Ton (₹) *
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      2. Included Distance (KM) *
+                    </label>
                     <input
                       type="number"
-                      step="0.01"
+                      step="0.1"
                       min="0"
                       required
-                      placeholder="e.g. 80.00"
-                      value={editForm.perTonRate}
-                      onChange={(e) => setEditForm({ ...editForm, perTonRate: e.target.value })}
-                      style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      placeholder="e.g. 5"
+                      value={editForm.includedDistanceKm}
+                      onChange={(e) => setEditForm({ ...editForm, includedDistanceKm: e.target.value })}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                     />
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Distance covered within Base Fare before per-km rate applies.</span>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Applied to cargo weight converted to tons (KG / 1000).</span>
-                </div>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      3. Additional Rate Per KM (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 20"
+                        value={editForm.perKmRate}
+                        onChange={(e) => setEditForm({ ...editForm, perKmRate: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Charged per KM beyond Included Distance: Base + max(0, dist - incl) × rate.</span>
+                  </div>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      4. Minimum Fare (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 100"
+                        value={editForm.minimumFare}
+                        onChange={(e) => setEditForm({ ...editForm, minimumFare: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Guaranteed minimum fare floor.</span>
+                  </div>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      5. Waiting Charge (₹ / hour)
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={editForm.waitingCharge}
+                        onChange={(e) => setEditForm({ ...editForm, waitingCharge: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Optional waiting charge prorated per hour.</span>
+                  </div>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      6. Night Charge (%)
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>%</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="500"
+                        value={editForm.nightChargePercent}
+                        onChange={(e) => setEditForm({ ...editForm, nightChargePercent: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Optional night surcharge percentage (0–500%).</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* GOODS TRANSPORT FIELDS (Preserved unchanged) */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      1. Rate Per KM (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 22.00"
+                        value={editForm.perKmRate}
+                        onChange={(e) => setEditForm({ ...editForm, perKmRate: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Applied to actual OpenRouteService (ORS) road distance.</span>
+                  </div>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      2. Rate Per Ton (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 80.00"
+                        value={editForm.perTonRate}
+                        onChange={(e) => setEditForm({ ...editForm, perTonRate: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Applied to cargo weight converted to tons (KG / 1000).</span>
+                  </div>
+
+                  <div style={{ marginBottom: '22px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                      3. Minimum Fare (₹) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        placeholder="e.g. 350.00"
+                        value={editForm.minimumFare}
+                        onChange={(e) => setEditForm({ ...editForm, minimumFare: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                      />
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Guaranteed floor fare applied if formula total is less.</span>
+                  </div>
+
+                  {[
+                    ['loadingCharge', 'Loading Charge (₹)', 'Flat per booking when loading is requested'],
+                    ['unloadingCharge', 'Unloading Charge (₹)', 'Flat per booking when unloading is requested'],
+                    ['waitingCharge', 'Waiting Charge (₹ / hour)', 'Prorated per hour from recorded waiting time'],
+                    ['extraDistanceCharge', 'Extra Distance Charge (₹ / km)', 'Applied per km beyond the estimated route']
+                  ].map(([field, label, hint], index) => (
+                    <div key={field} style={{ marginBottom: '16px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                        {index + 4}. {label}
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          required
+                          value={editForm[field]}
+                          onChange={(event) => setEditForm({ ...editForm, [field]: event.target.value })}
+                          style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                        />
+                      </div>
+                      <span style={{ fontSize: '11px', color: '#64748b' }}>{hint}</span>
+                    </div>
+                  ))}
+                </>
               )}
-
-              {/* FIELD 3: Minimum Fare */}
-              <div style={{ marginBottom: '22px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                  {isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? '2. Minimum Fare (₹) *' : '3. Minimum Fare (₹) *'}
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    placeholder="e.g. 350.00"
-                    value={editForm.minimumFare}
-                    onChange={(e) => setEditForm({ ...editForm, minimumFare: e.target.value })}
-                    style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
-                  />
-                </div>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Guaranteed floor fare applied if formula total is less.</span>
-              </div>
-
-              {[
-                ...(!isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? [
-                  ['loadingCharge', 'Loading Charge (₹)', 'Flat per booking when loading is requested'],
-                  ['unloadingCharge', 'Unloading Charge (₹)', 'Flat per booking when unloading is requested']
-                ] : []),
-                ['waitingCharge', 'Waiting Charge (₹ / hour)', 'Prorated per hour from recorded waiting time'],
-                ['extraDistanceCharge', 'Extra Distance Charge (₹ / km)', 'Applied per km beyond the estimated route'],
-                ['nightChargePercent', 'Night Charge (%)', 'Optional percentage surcharge (0–500%)']
-              ].map(([field, label, hint], index) => (
-                <div key={field} style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    {index + (isPassengerCategory(editingTarget?.type || editingTarget?.vehicleType) ? 3 : 4)}. {label}
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>
-                      {field === 'nightChargePercent' ? '%' : '₹'}
-                    </span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      required
-                      value={editForm[field]}
-                      onChange={(event) => setEditForm({ ...editForm, [field]: event.target.value })}
-                      style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
-                    />
-                  </div>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>{hint}</span>
-                </div>
-              ))}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <button
@@ -795,39 +923,66 @@ export default function FareManagement() {
                 </tr>
               </thead>
               <tbody>
-                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Base Fare</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.baseFare}</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.baseFare}</td>
-                </tr>
-                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Rate Per KM</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perKmRate}</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.perKmRate}</td>
-                </tr>
-                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Rate Per Ton</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perTonRate}</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#059669' }}>₹{confirmData.newRates.perTonRate}</td>
-                </tr>
-                {[
-                  ['Minimum Fare', 'minimumFare'],
-                  ['Loading Charge', 'loadingCharge'],
-                  ['Unloading Charge', 'unloadingCharge'],
-                  ['Waiting Charge / Hour', 'waitingCharge'],
-                  ['Extra Distance / KM', 'extraDistanceCharge']
-                ].map(([label, field]) => (
-                  <tr key={field} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                    <td style={{ padding: '10px 12px', fontWeight: '600' }}>{label}</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current[field]}</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>₹{confirmData.newRates[field]}</td>
-                  </tr>
-                ))}
-                <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: '600' }}>Night Charge (%)</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>{confirmData.current.nightChargePercent}%</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>{confirmData.newRates.nightChargePercent}%</td>
-                </tr>
+                {confirmData.isPassenger ? (
+                  <>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Base Fare</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.baseFare}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.baseFare}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Included Distance</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>{confirmData.current.includedDistanceKm} km</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>{confirmData.newRates.includedDistanceKm} km</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Additional Rate Per KM</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perKmRate}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.perKmRate}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Minimum Fare</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.minimumFare}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>₹{confirmData.newRates.minimumFare}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Waiting Charge / Hour</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.waitingCharge}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>₹{confirmData.newRates.waitingCharge}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Night Charge (%)</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>{confirmData.current.nightChargePercent}%</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>{confirmData.newRates.nightChargePercent}%</td>
+                    </tr>
+                  </>
+                ) : (
+                  <>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Rate Per KM</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perKmRate}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>₹{confirmData.newRates.perKmRate}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: '600' }}>Rate Per Ton</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current.perTonRate}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#059669' }}>₹{confirmData.newRates.perTonRate}</td>
+                    </tr>
+                    {[
+                      ['Minimum Fare', 'minimumFare'],
+                      ['Loading Charge', 'loadingCharge'],
+                      ['Unloading Charge', 'unloadingCharge'],
+                      ['Waiting Charge / Hour', 'waitingCharge'],
+                      ['Extra Distance / KM', 'extraDistanceCharge']
+                    ].map(([label, field]) => (
+                      <tr key={field} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                        <td style={{ padding: '10px 12px', fontWeight: '600' }}>{label}</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', color: '#64748b' }}>₹{confirmData.current[field]}</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', color: '#334155' }}>₹{confirmData.newRates[field]}</td>
+                      </tr>
+                    ))}
+                  </>
+                )}
               </tbody>
             </table>
 
@@ -853,35 +1008,61 @@ export default function FareManagement() {
         </div>
       )}
 
-      {/* LIVE INTERACTIVE FARE SIMULATOR */}
+      {/* LIVE INTERACTIVE FARE SIMULATORS (3 INDEPENDENT CATEGORY SIMULATORS) */}
       <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-          <div style={{ background: '#e0f2fe', padding: '6px', borderRadius: '8px', color: '#0284c7' }}>
-            <Calculator size={20} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ background: '#e0f2fe', padding: '6px', borderRadius: '8px', color: '#0284c7' }}>
+              <Calculator size={20} />
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: '700', color: '#0f172a' }}>
+                Live Road Pricing Simulator & Verification
+              </h3>
+              <span style={{ fontSize: '12px', color: '#64748b' }}>
+                Independent category simulators reading active fare configurations saved in the database.
+              </span>
+            </div>
           </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: '700', color: '#0f172a' }}>
-              Live Road Pricing Simulator & Verification
-            </h3>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
-              Calculates authoritative fare using the active rates configured above and actual ORS road distance.
-            </span>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {SIMULATOR_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setSimTab(tab.key)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '20px',
+                  border: '1px solid',
+                  borderColor: simTab === tab.key ? '#0284c7' : '#cbd5e1',
+                  background: simTab === tab.key ? '#0284c7' : '#ffffff',
+                  color: simTab === tab.key ? '#ffffff' : '#475569',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  cursor: 'pointer'
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+        {/* SIMULATOR INPUTS */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px', marginBottom: '18px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-              Vehicle Category
+              {simTab === 'EV_PASSENGER' ? 'EV Passenger Vehicle' : simTab === 'TAXI' ? 'Taxi Vehicle' : 'Goods Vehicle'}
             </label>
             <select
-              value={calcCategory}
-              onChange={(e) => setCalcCategory(e.target.value)}
+              value={activeSimVehicleType}
+              onChange={(e) => setSimVehicles((prev) => ({ ...prev, [simTab]: e.target.value }))}
               style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
             >
-              {categories.map((c) => (
+              {simCategoryVehicles.map((c) => (
                 <option key={c.type} value={c.type}>
-                  {c.label || c.type} {c.perKmRate ? `(₹${c.perKmRate}/km)` : '(Unconfigured)'}
+                  {c.label || c.type} {c.perKmRate != null ? `(₹${c.perKmRate}/km)` : '(Unconfigured)'}
                 </option>
               ))}
             </select>
@@ -894,79 +1075,172 @@ export default function FareManagement() {
             <input
               type="number"
               min="0"
-              value={calcDistance}
-              onChange={(e) => setCalcDistance(e.target.value)}
+              step="0.1"
+              value={simDistances[simTab]}
+              onChange={(e) => setSimDistances((prev) => ({ ...prev, [simTab]: e.target.value }))}
               style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
             />
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-              Cargo Weight {isCalcPassenger && '(Not Applicable for Passenger Rides)'}
+              Waiting Time (Minutes)
             </label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="number"
-                min="0"
-                disabled={isCalcPassenger}
-                value={isCalcPassenger ? 0 : calcWeight}
-                onChange={(e) => setCalcWeight(e.target.value)}
-                style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', background: isCalcPassenger ? '#f1f5f9' : '#fff' }}
-              />
-              <select
-                disabled={isCalcPassenger}
-                value={calcWeightUnit}
-                onChange={(e) => setCalcWeightUnit(e.target.value)}
-                style={{ width: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', background: isCalcPassenger ? '#f1f5f9' : '#fff' }}
-              >
-                <option value="kg">KG</option>
-                <option value="ton">Tons</option>
-              </select>
-            </div>
-            {isCalcPassenger && (
-              <span style={{ fontSize: '11px', color: '#0284c7', display: 'block', marginTop: '4px' }}>
-                Passenger ride: Calculated strictly by road distance.
-              </span>
-            )}
+            <input
+              type="number"
+              min="0"
+              value={simWaitingMinutes[simTab]}
+              onChange={(e) => setSimWaitingMinutes((prev) => ({ ...prev, [simTab]: e.target.value }))}
+              style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+            />
           </div>
+
+          {simTab !== 'GOODS_TRANSPORT' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#334155' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(simNightFlags[simTab])}
+                  onChange={(e) => setSimNightFlags((prev) => ({ ...prev, [simTab]: e.target.checked }))}
+                />
+                Apply Night Charge ({activeSimConfig?.nightChargePercent ?? 0}%)
+              </label>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
+                  Cargo Weight
+                </label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    type="number"
+                    min="0"
+                    value={calcWeight}
+                    onChange={(e) => setCalcWeight(e.target.value)}
+                    style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                  />
+                  <select
+                    value={calcWeightUnit}
+                    onChange={(e) => setCalcWeightUnit(e.target.value)}
+                    style={{ width: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                  >
+                    <option value="kg">KG</option>
+                    <option value="ton">Tons</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
+                  Extra Distance (KM)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={goodsExtraKm}
+                  onChange={(e) => setGoodsExtraKm(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
+                <label style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '6px', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={goodsLoadingReq} onChange={(e) => setGoodsLoadingReq(e.target.checked)} />
+                  Loading
+                </label>
+                <label style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '6px', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={goodsUnloadingReq} onChange={(e) => setGoodsUnloadingReq(e.target.checked)} />
+                  Unloading
+                </label>
+              </div>
+            </>
+          )}
         </div>
 
         {/* CALCULATION BREAKDOWN */}
-        <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '18px 20px', border: '1px solid #e2e8f0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
-            <span>Distance Charge ({distanceKm} km × ₹{ratePerKm}/km):</span>
-            <strong style={{ color: '#0284c7' }}>₹{distCharge.toFixed(2)}</strong>
+        {!simResult.isConfigured ? (
+          <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: '10px', padding: '16px 20px', color: '#92400e', fontSize: '13px', fontWeight: '600' }}>
+            No fare configuration saved yet for <strong>{activeSimConfig?.label || activeSimVehicleType}</strong>. Click <strong>Set Pricing</strong> in the table above to configure rates in the database.
           </div>
-          {isCalcPassenger ? (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
-              <span>Weight Charge:</span>
-              <span>₹0.00 (Passenger ride)</span>
-            </div>
-          ) : (
+        ) : simResult.isPassenger ? (
+          <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '18px 20px', border: '1px solid #e2e8f0' }}>
+            {!simResult.isActive && (
+              <div style={{ marginBottom: '10px', padding: '6px 10px', borderRadius: '6px', background: '#fee2e2', color: '#b91c1c', fontSize: '12px', fontWeight: '600' }}>
+                Note: This fare configuration is currently Inactive.
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
-              <span>Weight Charge ({weightInTon.toFixed(2)} tons × ₹{ratePerTon}/ton):</span>
-              <strong style={{ color: '#059669' }}>₹{wtCharge.toFixed(2)}</strong>
+              <span>Base Fare (includes first {simResult.includedDistanceKm} km):</span>
+              <strong style={{ color: '#0f172a' }}>₹{simResult.baseFare.toFixed(2)}</strong>
             </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
-            <span>Formula Subtotal ({isCalcPassenger ? 'Distance only' : 'Distance + Weight'}):</span>
-            <span>₹{formulaTotal.toFixed(2)}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
-            <span>Minimum Fare Threshold:</span>
-            <span>₹{minFare.toFixed(2)}</span>
-          </div>
-          <hr style={{ border: 'none', borderTop: '1px solid #cbd5e1', margin: '12px 0' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <span style={{ fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>Authoritative Final Fare:</span>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>MAX(₹{formulaTotal.toFixed(2)}, ₹{minFare.toFixed(2)})</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
+              <span>Additional Distance ({simResult.billableDistanceKm} km × ₹{simResult.ratePerKm}/km):</span>
+              <strong style={{ color: '#0284c7' }}>₹{simResult.distanceCharge.toFixed(2)}</strong>
             </div>
-            <strong style={{ fontSize: '22px', fontWeight: '800', color: '#0284c7' }}>
-              ₹{finalCalculatedFare.toFixed(2)}
-            </strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Waiting Charge ({simResult.waitingMinutes} min @ ₹{simResult.waitingChargeRate}/hr):</span>
+              <span>₹{simResult.waitingCharge.toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Night Charge ({simResult.applyNightCharge ? `${simResult.nightChargePercent}%` : 'Not applied'}):</span>
+              <span>₹{simResult.nightChargeAmount.toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Minimum Fare Threshold:</span>
+              <span>₹{simResult.minimumFare.toFixed(2)}</span>
+            </div>
+            <hr style={{ border: 'none', borderTop: '1px solid #cbd5e1', margin: '12px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <span style={{ fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>Authoritative Final Fare:</span>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>MAX(₹{simResult.formulaTotal.toFixed(2)}, ₹{simResult.minimumFare.toFixed(2)})</div>
+              </div>
+              <strong style={{ fontSize: '22px', fontWeight: '800', color: '#0284c7' }}>
+                ₹{simResult.finalFare.toFixed(2)}
+              </strong>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '18px 20px', border: '1px solid #e2e8f0' }}>
+            {!simResult.isActive && (
+              <div style={{ marginBottom: '10px', padding: '6px 10px', borderRadius: '6px', background: '#fee2e2', color: '#b91c1c', fontSize: '12px', fontWeight: '600' }}>
+                Note: This fare configuration is currently Inactive.
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
+              <span>Distance Charge ({simResult.distanceKm} km × ₹{simResult.ratePerKm}/km):</span>
+              <strong style={{ color: '#0284c7' }}>₹{simResult.distanceCharge.toFixed(2)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
+              <span>Weight Charge ({simResult.weightInTon.toFixed(2)} tons × ₹{simResult.ratePerTon}/ton):</span>
+              <strong style={{ color: '#059669' }}>₹{simResult.weightCharge.toFixed(2)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Loading / Unloading Charges:</span>
+              <span>₹{(simResult.loadingCharge + simResult.unloadingCharge).toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Waiting ({simResult.waitingMinutes}m) & Extra Distance ({simResult.extraDistanceKm} km):</span>
+              <span>₹{(simResult.waitingCharge + simResult.extraDistanceCharge).toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
+              <span>Minimum Fare Threshold:</span>
+              <span>₹{simResult.minimumFare.toFixed(2)}</span>
+            </div>
+            <hr style={{ border: 'none', borderTop: '1px solid #cbd5e1', margin: '12px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <span style={{ fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>Authoritative Final Fare:</span>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>MAX(₹{simResult.formulaTotal.toFixed(2)}, ₹{simResult.minimumFare.toFixed(2)})</div>
+              </div>
+              <strong style={{ fontSize: '22px', fontWeight: '800', color: '#0284c7' }}>
+                ₹{simResult.finalFare.toFixed(2)}
+              </strong>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

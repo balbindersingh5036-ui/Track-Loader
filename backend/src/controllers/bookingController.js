@@ -487,6 +487,7 @@ export const createBooking = async (req, res) => {
       pricingSnapshot: {
         category: vehicleType,
         baseFare: fareBreakdown.baseFare || 0,
+        includedDistanceKm: fareBreakdown.includedDistanceKm || 0,
         ratePerKm: fareBreakdown.ratePerKm,
         ratePerTon: fareBreakdown.ratePerTon,
         minimumFare: fareBreakdown.minimumFare,
@@ -1069,6 +1070,7 @@ export const completeTrip = async (req, res) => {
         actualDistanceKm: Number(actualDistanceKm),
         recalculateDistance: Boolean(booking.pricingSnapshot?.category),
         initialBaseFare: booking.pricingSnapshot?.baseFare || 0,
+        includedDistanceKm: booking.pricingSnapshot?.includedDistanceKm || 0,
         distanceRatePerKm: booking.pricingSnapshot?.ratePerKm,
         minimumFare: booking.pricingSnapshot?.minimumFare,
         weightCharge: booking.pricingSnapshot?.weightCharge,
@@ -1144,6 +1146,7 @@ export const approveTripAdjustments = async (req, res) => {
         : undefined,
       recalculateDistance: Boolean(currentBooking.pricingSnapshot?.category),
       initialBaseFare: currentBooking.pricingSnapshot?.baseFare || 0,
+      includedDistanceKm: currentBooking.pricingSnapshot?.includedDistanceKm || 0,
       distanceRatePerKm: currentBooking.pricingSnapshot?.ratePerKm,
       minimumFare: currentBooking.pricingSnapshot?.minimumFare,
       weightCharge: currentBooking.pricingSnapshot?.weightCharge,

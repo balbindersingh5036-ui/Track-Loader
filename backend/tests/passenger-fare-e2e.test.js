@@ -7,12 +7,12 @@ import { getFareQuotes } from "../src/controllers/fareController.js";
 import { calculateFinalPricingSnapshot } from "../src/services/bookingSettlementService.js";
 
 const PASSENGER_VEHICLES = [
-  { type: "electric-rickshaw", category: "EV_PASSENGER", baseFare: 15, perKmRate: 10, minimumFare: 35, waitingCharge: 60, nightChargePercent: 20 },
-  { type: "electric-passenger-three-wheeler", category: "EV_PASSENGER", baseFare: 20, perKmRate: 12, minimumFare: 45, waitingCharge: 60, nightChargePercent: 15 },
-  { type: "other-electric-passenger", category: "EV_PASSENGER", baseFare: 25, perKmRate: 14, minimumFare: 50, waitingCharge: 90, nightChargePercent: 20 },
-  { type: "sedan", category: "TAXI", baseFare: 40, perKmRate: 16, minimumFare: 100, waitingCharge: 120, nightChargePercent: 25 },
-  { type: "hatchback", category: "TAXI", baseFare: 30, perKmRate: 13, minimumFare: 80, waitingCharge: 90, nightChargePercent: 20 },
-  { type: "suv", category: "TAXI", baseFare: 60, perKmRate: 22, minimumFare: 150, waitingCharge: 150, nightChargePercent: 25 }
+  { type: "electric-rickshaw", category: "EV_PASSENGER", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 60, nightChargePercent: 20 },
+  { type: "electric-passenger-three-wheeler", category: "EV_PASSENGER", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 60, nightChargePercent: 15 },
+  { type: "other-electric-passenger", category: "EV_PASSENGER", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 90, nightChargePercent: 20 },
+  { type: "sedan", category: "TAXI", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 120, nightChargePercent: 25 },
+  { type: "hatchback", category: "TAXI", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 90, nightChargePercent: 20 },
+  { type: "suv", category: "TAXI", baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100, waitingCharge: 150, nightChargePercent: 25 }
 ];
 
 const mockRes = () => ({
@@ -43,6 +43,7 @@ test("End-to-end passenger fare calculation & quote API for all 6 EV Passenger &
         _id: `fare_${v.type}`,
         vehicleType: v.type,
         baseFare: v.baseFare,
+        includedDistanceKm: v.includedDistanceKm,
         perKmRate: v.perKmRate,
         perTonRate: 500, // Deliberately non-zero to prove passenger flow ignores cargo weight/loading
         minimumFare: v.minimumFare,
@@ -96,10 +97,12 @@ test("End-to-end passenger fare calculation & quote API for all 6 EV Passenger &
 
       assert.equal(res.statusCode, 200, `${v.type} quote should return 200`);
       const quote = res.body.data.quotes[0];
-      const expectedTotal = Math.max(v.baseFare + 10 * v.perKmRate, v.minimumFare);
+      const expectedTotal = Math.max(v.baseFare + Math.max(0, 10 - v.includedDistanceKm) * v.perKmRate, v.minimumFare);
 
       assert.equal(quote.vehicleType, v.type);
       assert.equal(quote.baseFare, v.baseFare);
+      assert.equal(quote.includedDistanceKm, v.includedDistanceKm);
+      assert.equal(quote.billableDistanceKm, 5);
       assert.equal(quote.ratePerKm, v.perKmRate);
       assert.equal(quote.cargoWeightKg, 0, `${v.type} must have 0 cargoWeightKg`);
       assert.equal(quote.weightCharge, 0, `${v.type} must have 0 weightCharge`);
@@ -107,14 +110,15 @@ test("End-to-end passenger fare calculation & quote API for all 6 EV Passenger &
       assert.equal(quote.unloadingChargeAmount, 0, `${v.type} must have 0 unloadingCharge`);
       assert.equal(quote.finalFare, expectedTotal, `${v.type} 10km fare mismatch`);
 
-      // 2. Minimum fare floor check (1 km)
+      // 2. Included distance & minimum fare check (3 km <= 5 km -> ₹100)
       const shortTrip = await fareService.calculateFareBreakdown({
         vehicleType: v.type,
-        distanceKm: 1,
+        distanceKm: 3,
         weightValue: 0,
         weightUnit: "kg"
       });
-      assert.equal(shortTrip.finalFare, v.minimumFare, `${v.type} must enforce minimumFare`);
+      assert.equal(shortTrip.billableDistanceKm, 0);
+      assert.equal(shortTrip.finalFare, 100, `${v.type} within included 5 km must be ₹100`);
 
       // 3. Waiting charge (30 mins = 0.5 hr) + Night charge check
       const nightWaitTrip = await fareService.calculateFareBreakdown({
@@ -125,7 +129,7 @@ test("End-to-end passenger fare calculation & quote API for all 6 EV Passenger &
         waitingMinutes: 30,
         applyNightCharge: true
       });
-      const expectedSub = v.baseFare + 10 * v.perKmRate + v.waitingCharge * 0.5;
+      const expectedSub = v.baseFare + Math.max(0, 10 - v.includedDistanceKm) * v.perKmRate + v.waitingCharge * 0.5;
       const expectedNight = Number(((expectedSub * v.nightChargePercent) / 100).toFixed(2));
       assert.equal(nightWaitTrip.waitingCharge, v.waitingCharge * 0.5);
       assert.equal(nightWaitTrip.nightChargeAmount, expectedNight);

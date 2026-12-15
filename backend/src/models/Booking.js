@@ -10,6 +10,7 @@ import {
 const pricingSnapshotSchema = new mongoose.Schema({
   category: { type: String, default: "" },
   baseFare: { type: Number, default: 0 },
+  includedDistanceKm: { type: Number, default: 0 },
   ratePerKm: { type: Number, default: 0 },
   ratePerTon: { type: Number, default: 0 },
   minimumFare: { type: Number, default: 0 },

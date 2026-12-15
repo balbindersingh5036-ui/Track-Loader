@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const fareHistorySchema = new mongoose.Schema(
   {
     baseFare: { type: Number, default: 0, min: 0 },
+    includedDistanceKm: { type: Number, default: 0, min: 0 },
     perKmRate: { type: Number, required: true, min: 0 },
     perTonRate: { type: Number, required: true, min: 0 },
     minimumFare: { type: Number, required: true, min: 0 },
@@ -27,6 +28,12 @@ const fareSchema = new mongoose.Schema(
     },
 
     baseFare: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
+    includedDistanceKm: {
       type: Number,
       default: 0,
       min: 0

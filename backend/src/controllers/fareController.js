@@ -142,6 +142,7 @@ export const getFareByVehicleType = async (req, res) => {
       perTonRate: fare.perTonRate,
       minimumFare: fare.minimumFare,
       baseFare: fare.baseFare || 0,
+      includedDistanceKm: fare.includedDistanceKm || 0,
       loadingCharge: fare.loadingCharge || 0,
       unloadingCharge: fare.unloadingCharge || 0,
       waitingCharge: fare.waitingCharge || 0,
@@ -294,6 +295,7 @@ export const adminCreateFare = async (req, res) => {
       perTonRate,
       minimumFare,
       baseFare = 0,
+      includedDistanceKm = 0,
       loadingCharge = 0,
       unloadingCharge = 0,
       waitingCharge = 0,
@@ -314,6 +316,7 @@ export const adminCreateFare = async (req, res) => {
 
     if (
       !validateNumeric(baseFare) ||
+      !validateNumeric(includedDistanceKm) ||
       (!isPassenger && (!validateNumeric(loadingCharge) || !validateNumeric(unloadingCharge))) ||
       !validateNumeric(waitingCharge) ||
       !validateNumeric(extraDistanceCharge) ||
@@ -332,13 +335,14 @@ export const adminCreateFare = async (req, res) => {
       {
         vehicleType,
         baseFare: Number(baseFare),
+        includedDistanceKm: isPassenger ? Number(includedDistanceKm || 0) : 0,
         perKmRate: Number(perKmRate),
         perTonRate: isPassenger ? 0 : Number(perTonRate || 0),
         minimumFare: Number(minimumFare),
         loadingCharge: isPassenger ? 0 : Number(loadingCharge || 0),
         unloadingCharge: isPassenger ? 0 : Number(unloadingCharge || 0),
         waitingCharge: Number(waitingCharge),
-        extraDistanceCharge: Number(extraDistanceCharge),
+        extraDistanceCharge: isPassenger ? 0 : Number(extraDistanceCharge),
         nightChargePercent: Number(nightChargePercent || 0)
       },
       req.user?._id || null
@@ -360,6 +364,7 @@ export const adminUpdateFare = async (req, res) => {
 
     const {
       baseFare,
+      includedDistanceKm,
       perKmRate,
       perTonRate,
       minimumFare,
@@ -376,6 +381,10 @@ export const adminUpdateFare = async (req, res) => {
     if (baseFare !== undefined) {
       if (!validateNumeric(baseFare)) return errorResponse(res, "Invalid baseFare", 400);
       updateData.baseFare = Number(baseFare);
+    }
+    if (includedDistanceKm !== undefined) {
+      if (!validateNumeric(includedDistanceKm)) return errorResponse(res, "Invalid includedDistanceKm", 400);
+      updateData.includedDistanceKm = Number(includedDistanceKm);
     }
     if (perKmRate !== undefined) {
       if (!validateNumeric(perKmRate)) return errorResponse(res, "Invalid perKmRate", 400);
