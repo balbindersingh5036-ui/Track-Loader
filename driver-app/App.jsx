@@ -556,6 +556,26 @@ export default function App() {
       setOtpModalBooking(booking);
       return false;
     }
+    if (action === 'complete') {
+      const rawDist = actionData?.actualDistanceKm;
+      const hasValidDistance =
+        rawDist !== undefined &&
+        rawDist !== null &&
+        String(rawDist).trim() !== '' &&
+        Number.isFinite(Number(rawDist)) &&
+        Number(rawDist) >= 0;
+      if (!hasValidDistance) {
+        const recordedActual = booking?.postTripAdjustments?.actualDistanceKm;
+        if (recordedActual !== undefined && recordedActual !== null && Number.isFinite(Number(recordedActual)) && Number(recordedActual) >= 0) {
+          setCompletionActualDistanceKm(String(recordedActual));
+        } else {
+          setCompletionActualDistanceKm('');
+        }
+        setError('');
+        setSelectedTripDetails(booking);
+        return false;
+      }
+    }
     setError('');
     setNotice('');
     setActionLoadingId(booking._id);
@@ -2530,11 +2550,39 @@ export default function App() {
                         <TextInput
                           value={completionActualDistanceKm}
                           onChangeText={setCompletionActualDistanceKm}
-                          placeholder={`Actual trip distance in km (estimated ${Number(selectedTripDetails.distanceKm || 0).toFixed(2)} km) *`}
+                          placeholder={`Actual trip distance in km (estimated ${Number(selectedTripDetails.distanceKm ?? selectedTripDetails.pricingSnapshot?.distanceKm ?? 0).toFixed(2)} km) *`}
                           placeholderTextColor={colors.muted}
                           keyboardType="decimal-pad"
                           style={{ color: colors.ink, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 10 }}
                         />
+                        {Number.isFinite(Number(selectedTripDetails.distanceKm ?? selectedTripDetails.pricingSnapshot?.distanceKm)) &&
+                          Number(selectedTripDetails.distanceKm ?? selectedTripDetails.pricingSnapshot?.distanceKm) > 0 && (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() =>
+                              setCompletionActualDistanceKm(
+                                String(Number(selectedTripDetails.distanceKm ?? selectedTripDetails.pricingSnapshot?.distanceKm))
+                              )
+                            }
+                            style={{
+                              alignSelf: 'flex-start',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 6,
+                              backgroundColor: 'rgba(8, 169, 245, 0.12)',
+                              borderColor: colors.primary,
+                              borderWidth: 1,
+                              borderRadius: 8,
+                              paddingHorizontal: 10,
+                              paddingVertical: 6
+                            }}
+                          >
+                            <Ionicons name="navigate-outline" size={14} color={colors.primary} />
+                            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>
+                              Use Estimated Route Distance ({Number(selectedTripDetails.distanceKm ?? selectedTripDetails.pricingSnapshot?.distanceKm).toFixed(2)} km)
+                            </Text>
+                          </Pressable>
+                        )}
                         <Text style={{ color: colors.muted, fontSize: 11 }}>
                           Required to calculate your final fare. Enter the actual route distance, including any detour.
                         </Text>
@@ -2547,13 +2595,23 @@ export default function App() {
                         />
                       </View>
                       <ActionButton
-                        label="Complete Trip"
-                        disabled={Boolean(actionLoadingId) || !completionActualDistanceKm.trim()}
+                        label={actionLoadingId === selectedTripDetails._id ? 'Completing…' : 'Complete Trip'}
+                        disabled={
+                          Boolean(actionLoadingId) ||
+                          !completionActualDistanceKm.trim() ||
+                          !Number.isFinite(Number(completionActualDistanceKm)) ||
+                          Number(completionActualDistanceKm) < 0
+                        }
                         onPress={async () => {
+                          const parsedDist = Number(completionActualDistanceKm.trim());
+                          if (!completionActualDistanceKm.trim() || !Number.isFinite(parsedDist) || parsedDist < 0) {
+                            setError('Actual trip distance must be a valid non-negative number.');
+                            return;
+                          }
                           const completed = await runAction('complete', selectedTripDetails, {
                             waitingMinutes: Number(completionWaitingMinutes || 0),
                             waitingReason: completionWaitingReason,
-                            actualDistanceKm: Number(completionActualDistanceKm),
+                            actualDistanceKm: parsedDist,
                             extraDistanceReason: completionExtraDistanceReason.trim()
                           });
                           if (completed) {
