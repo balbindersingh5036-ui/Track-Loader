@@ -1262,7 +1262,9 @@ export const completeTrip = async (req, res) => {
 
     const currentBooking = await Booking.findOne({ _id: id, driver: driver._id });
     if (!currentBooking) return errorResponse(res, "Booking not assigned to this driver", 403);
+    const isPassenger = isPassengerTripBooking(currentBooking);
     if (
+      !isPassenger &&
       (currentBooking.serviceCategory || SERVICE_CATEGORIES.TRUCK) !== SERVICE_CATEGORIES.TRUCK &&
       !currentBooking.unloadedAt
     ) {
