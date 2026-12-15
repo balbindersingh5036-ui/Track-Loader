@@ -119,6 +119,17 @@ export const createOrder = async (req, res) => {
         occurredAt: new Date()
       });
       await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
     }
 
     return successResponse(res, {
@@ -180,6 +191,17 @@ export const verifyPayment = async (req, res) => {
       }
       const settlement = await reconcileOnlineSettlement(booking);
       await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
       if (settlement.refundDue > 0) {
         await initiateSettlementRefund(booking, settlement.refundDue);
       }
@@ -206,6 +228,17 @@ export const verifyPayment = async (req, res) => {
     });
     const settlement = await reconcileOnlineSettlement(booking);
     await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
     if (settlement.refundDue > 0) {
       await initiateSettlementRefund(booking, settlement.refundDue);
     }
@@ -332,7 +365,10 @@ export const recordCashCollection = async (req, res) => {
     if (booking.bookingStatus === "cancelled") {
       return errorResponse(res, "Cannot record cash collection for a cancelled booking", 400);
     }
-    if (booking.bookingStatus !== "completed" || !booking.finalPricingSnapshot) {
+    const isTripFinished =
+      booking.bookingStatus === "completed" ||
+      (booking.bookingStatus === "in-progress" && Boolean(booking.tripCompletedAt));
+    if (!isTripFinished || !booking.finalPricingSnapshot) {
       return errorResponse(res, "Cash can be collected only after the final fare is calculated", 409);
     }
 
@@ -348,11 +384,26 @@ export const recordCashCollection = async (req, res) => {
     const amount = Number(booking.finalFare || booking.estimatedFare || 0);
     const collectionTime = new Date();
 
+    const wasAlreadyCompleted = booking.bookingStatus === "completed";
     booking.paymentStatus = "paid";
     booking.settlementStatus = "settled";
     booking.cashCollectedAt = collectionTime;
     booking.cashCollectedBy = req.user._id;
     booking.cashCollectionNotes = notes ? String(notes).trim() : `Cash payment verified by ${authorizedRole}`;
+    if (!wasAlreadyCompleted) {
+      booking.bookingStatus = "completed";
+      booking.completedAt = booking.completedAt || collectionTime;
+      if (!Array.isArray(booking.assignmentHistory)) {
+        booking.assignmentHistory = [];
+      }
+      booking.assignmentHistory.push({
+        action: "completed",
+        actor: req.user._id,
+        actorRole: authorizedRole,
+        driver: booking.driver || null,
+        occurredAt: collectionTime
+      });
+    }
 
     if (!Array.isArray(booking.paymentHistory)) {
       booking.paymentHistory = [];
@@ -369,6 +420,17 @@ export const recordCashCollection = async (req, res) => {
     });
 
     await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
 
     // Create or update payment record
     let payment = await Payment.findOne({ booking: booking._id, method: "cash" });
@@ -409,7 +471,11 @@ export const recordCashCollection = async (req, res) => {
 
     return successResponse(res, {
       bookingId: booking._id,
+      bookingStatus: booking.bookingStatus,
+      completedAt: booking.completedAt || null,
+      tripCompletedAt: booking.tripCompletedAt || null,
       paymentStatus: booking.paymentStatus,
+      settlementStatus: booking.settlementStatus,
       paymentMethod: booking.paymentMethod,
       amount,
       cashCollectedAt: booking.cashCollectedAt,
@@ -470,6 +536,17 @@ export const updatePaymentMethod = async (req, res) => {
     });
 
     await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
 
     return successResponse(res, {
       bookingId: booking._id,
@@ -621,6 +698,17 @@ export const processWebhook = async (req, res) => {
           });
           const settlement = await reconcileOnlineSettlement(booking);
           await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
           if (settlement.refundDue > 0) {
             await initiateSettlementRefund(booking, settlement.refundDue);
           }
@@ -647,6 +735,17 @@ export const processWebhook = async (req, res) => {
           if (booking) {
             await reconcileOnlineSettlement(booking);
             await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
             await notifyCustomer(booking.customer, "Payment Failed", `Your payment for booking ${booking.bookingId} has failed`, booking._id);
             emitToBooking(booking._id, "payment:failed", { bookingId: booking._id, status: "failed" });
           }
@@ -707,6 +806,17 @@ export const processWebhook = async (req, res) => {
               await reconcileOnlineSettlement(booking);
             }
             await booking.save();
+
+    if (!wasAlreadyCompleted) {
+      if (booking.driver) {
+        const DriverModel = mongoose.model("Driver");
+        await DriverModel.findByIdAndUpdate(booking.driver, { $inc: { totalTrips: 1 } });
+      }
+      if (booking.vehicle) {
+        const VehicleModel = mongoose.model("Vehicle");
+        await VehicleModel.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+      }
+    }
             await notifyCustomer(payment.customer, "Payment Refunded", `Your payment for booking ${booking.bookingId} has been refunded`, booking._id);
             emitToBooking(booking._id, "payment:refunded", { bookingId: booking._id, status: "refunded" });
           }

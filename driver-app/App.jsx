@@ -329,7 +329,7 @@ export default function App() {
   const otpInputRefs = useRef([]);
 
   useEffect(() => {
-    const activeStartedTrip = trips.find((t) => t.bookingStatus === 'in-progress' && t.startedAt);
+    const activeStartedTrip = trips.find((t) => t.bookingStatus === 'in-progress' && t.startedAt && !t.tripCompletedAt);
     if (!activeStartedTrip) return;
     setTripNowMs(Date.now());
     const interval = setInterval(() => {
@@ -1277,6 +1277,7 @@ export default function App() {
               const activeTrip = trips.find((t) => ['accepted', 'in-progress'].includes(t.bookingStatus));
               if (!activeTrip) return null;
               const isInProgress = activeTrip.bookingStatus === 'in-progress';
+              const isTripCompleted = Boolean(activeTrip.tripCompletedAt);
               const isPassenger = ['EV_PASSENGER', 'TAXI'].includes(activeTrip.serviceCategory) ||
                 ['sedan', 'hatchback', 'suv', 'electric-rickshaw', 'electric-passenger-three-wheeler', 'other-electric-passenger'].includes(activeTrip.vehicleType);
               const hasGoodsStages = !isPassenger && ['GOODS_TRANSPORT', 'TRUCK', 'EV_GOODS', 'GOODS_TAXI'].includes(activeTrip.serviceCategory);
@@ -1303,15 +1304,19 @@ export default function App() {
               return (
                 <View style={{ marginTop: 12 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <Text style={[sectionTitle, { color: isInProgress ? colors.accent : colors.teal }]}>
-                      {isInProgress ? 'ACTIVE TRIP IN PROGRESS' : 'TRIP ACCEPTED · READY TO START'}
+                    <Text style={[sectionTitle, { color: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal }]}>
+                      {isInProgress && isTripCompleted
+                        ? 'TRIP COMPLETED · COLLECT CASH'
+                        : isInProgress
+                          ? 'ACTIVE TRIP IN PROGRESS'
+                          : 'TRIP ACCEPTED · READY TO START'}
                     </Text>
                     <Pressable onPress={() => setSelectedTripDetails(activeTrip)}>
                       <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>View Details ›</Text>
                     </Pressable>
                   </View>
 
-                  <View style={[cardStyle, { borderColor: isInProgress ? colors.accent : colors.teal, borderWidth: 1.5, padding: 16 }]}>
+                  <View style={[cardStyle, { borderColor: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal, borderWidth: 1.5, padding: 16 }]}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={{ color: colors.teal, fontWeight: '800', fontSize: 14 }}>#{activeTrip.bookingId}</Text>
@@ -1330,23 +1335,26 @@ export default function App() {
                           }}>
                             <Ionicons name="time-outline" size={11} color={colors.teal} />
                             <Text style={{ color: colors.teal, fontSize: 10, fontWeight: '800' }}>
-                              {formatElapsedDuration((tripNowMs - new Date(activeTrip.startedAt).getTime()) / 1000)}
+                              {formatElapsedDuration(
+                                ((isTripCompleted ? new Date(activeTrip.tripCompletedAt).getTime() : tripNowMs) -
+                                  new Date(activeTrip.startedAt).getTime()) / 1000
+                              )}
                             </Text>
                           </View>
                         ) : null}
                         <View style={{
-                          backgroundColor: isInProgress ? 'rgba(255, 122, 0, 0.15)' : 'rgba(20, 184, 166, 0.15)',
+                          backgroundColor: isTripCompleted ? 'rgba(245, 158, 11, 0.16)' : isInProgress ? 'rgba(255, 122, 0, 0.15)' : 'rgba(20, 184, 166, 0.15)',
                           paddingHorizontal: 8,
                           paddingVertical: 3,
                           borderRadius: 6
                         }}>
                           <Text style={{
-                            color: isInProgress ? colors.accent : colors.teal,
+                            color: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal,
                             fontSize: 10,
                             fontWeight: '800',
                             textTransform: 'uppercase'
                           }}>
-                            {isInProgress ? 'EN ROUTE' : 'ACCEPTED'}
+                            {isInProgress && isTripCompleted ? 'PAYMENT PENDING' : isInProgress ? 'EN ROUTE' : 'ACCEPTED'}
                           </Text>
                         </View>
                       </View>
@@ -1402,7 +1410,7 @@ export default function App() {
                           style={{ flex: 1, backgroundColor: colors.teal, borderColor: colors.teal }}
                           textStyle={{ color: '#000' }}
                         />
-                      ) : (
+                      ) : !isTripCompleted ? (
                         <ActionButton
                           label={actionLoadingId === activeTrip._id ? 'Completing…' : 'Complete Trip'}
                           disabled={actionLoadingId === activeTrip._id}
@@ -1410,11 +1418,11 @@ export default function App() {
                           style={{ flex: 1, backgroundColor: colors.green, borderColor: colors.green }}
                           textStyle={{ color: '#000' }}
                         />
-                      )}
+                      ) : null}
 
-                      {isCOD && !isPaid && isInProgress && (
+                      {isCOD && !isPaid && isInProgress && (isTripCompleted ? activeTrip.settlementStatus !== 'awaiting_customer_approval' : false) && (
                         <ActionButton
-                          label={actionLoadingId === activeTrip._id ? '…' : `Collect Cash (₹${activeTrip.finalFare || activeTrip.estimatedFare || 0})`}
+                          label={actionLoadingId === activeTrip._id ? 'Collecting…' : `Collect Cash (₹${activeTrip.finalFare || activeTrip.estimatedFare || 0})`}
                           disabled={actionLoadingId === activeTrip._id}
                           onPress={() => runAction('collect-cash', activeTrip)}
                           style={{ flex: 1, backgroundColor: colors.warning, borderColor: colors.warning }}
@@ -2514,6 +2522,7 @@ export default function App() {
                   )}
 
                   {selectedTripDetails.bookingStatus === 'in-progress' &&
+                    !selectedTripDetails.tripCompletedAt &&
                     (!['EV_GOODS', 'GOODS_TAXI'].includes(selectedTripDetails.serviceCategory) ||
                       selectedTripDetails.unloadedAt) && (
                     <>
@@ -2628,7 +2637,7 @@ export default function App() {
                     </>
                   )}
 
-                  {(selectedTripDetails.paymentMethod || 'COD') === 'COD' && selectedTripDetails.paymentStatus !== 'paid' && selectedTripDetails.bookingStatus === 'completed' && selectedTripDetails.settlementStatus !== 'awaiting_customer_approval' && (
+                  {(selectedTripDetails.paymentMethod || 'COD') === 'COD' && selectedTripDetails.paymentStatus !== 'paid' && (selectedTripDetails.bookingStatus === 'completed' || Boolean(selectedTripDetails.tripCompletedAt)) && selectedTripDetails.settlementStatus !== 'awaiting_customer_approval' && (
                     <ActionButton
                       label={`Confirm Cash Collection (₹${selectedTripDetails.finalFare || selectedTripDetails.estimatedFare || 0})`}
                       disabled={Boolean(actionLoadingId)}

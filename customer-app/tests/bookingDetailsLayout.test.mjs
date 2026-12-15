@@ -20,4 +20,6 @@ test("BookingDetailsScreen route, vehicle info, and cargo/passenger grids suppor
   assert.match(source, /vehicleInfoRow:\s*\{[^}]*flexWrap:\s*"wrap"[^}]*minWidth:\s*0/s);
   assert.match(source, /infoValueGroup:\s*\{[^}]*flexWrap:\s*"wrap"[^}]*flexShrink:\s*1[^}]*minWidth:\s*0/s);
   assert.match(source, /cargoGrid:\s*\{[^}]*flexWrap:\s*"wrap"[^}]*minWidth:\s*0/s);
+  assert.match(source, /canRateBooking\s*=\s*isCompleted\s*&&\s*\(\(booking\.paymentMethod \|\| "COD"\) !== "COD" \|\| booking\.paymentStatus === "paid"\)/);
+  assert.match(source, /isTripCompletedPendingCash\s*=\s*booking\.bookingStatus === "in-progress"\s*&&\s*Boolean\(booking\.tripCompletedAt\)/);
 });

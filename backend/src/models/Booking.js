@@ -551,6 +551,11 @@ const bookingSchema = new mongoose.Schema(
       select: false
     },
 
+    tripCompletedAt: {
+      type: Date,
+      default: null
+    },
+
     completedAt: {
       type: Date,
       default: null

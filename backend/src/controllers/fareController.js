@@ -225,6 +225,16 @@ const validateNumeric = (val, min = 0) => {
   return Number.isFinite(num) && num >= min;
 };
 
+const parseOptionalNonNegativeNumber = (val, defaultVal = 0) => {
+  if (val === undefined || val === null || (typeof val === "string" && !val.trim())) {
+    return { valid: true, value: defaultVal };
+  }
+  if (!validateNumeric(val, 0)) {
+    return { valid: false, value: defaultVal };
+  }
+  return { valid: true, value: Number(val) };
+};
+
 export const getFareVehicleCategories = async (req, res) => {
   try {
     const availableCategories = await fareService.getAvailableVehicleCategories();
@@ -314,8 +324,12 @@ export const adminCreateFare = async (req, res) => {
       return errorResponse(res, "Invalid numeric values. Must be >= 0 and finite.", 400);
     }
 
+    const parsedBaseFare = parseOptionalNonNegativeNumber(baseFare, 0);
+    if (!parsedBaseFare.valid) {
+      return errorResponse(res, "Invalid numeric values. Must be >= 0 and finite.", 400);
+    }
+
     if (
-      !validateNumeric(baseFare) ||
       !validateNumeric(includedDistanceKm) ||
       (!isPassenger && (!validateNumeric(loadingCharge) || !validateNumeric(unloadingCharge))) ||
       !validateNumeric(waitingCharge) ||
@@ -334,7 +348,7 @@ export const adminCreateFare = async (req, res) => {
     const fare = await fareService.createFare(
       {
         vehicleType,
-        baseFare: Number(baseFare),
+        baseFare: parsedBaseFare.value,
         includedDistanceKm: isPassenger ? Number(includedDistanceKm || 0) : 0,
         perKmRate: Number(perKmRate),
         perTonRate: isPassenger ? 0 : Number(perTonRate || 0),
@@ -379,8 +393,9 @@ export const adminUpdateFare = async (req, res) => {
     const updateData = {};
     
     if (baseFare !== undefined) {
-      if (!validateNumeric(baseFare)) return errorResponse(res, "Invalid baseFare", 400);
-      updateData.baseFare = Number(baseFare);
+      const parsedBaseFare = parseOptionalNonNegativeNumber(baseFare, 0);
+      if (!parsedBaseFare.valid) return errorResponse(res, "Invalid baseFare", 400);
+      updateData.baseFare = parsedBaseFare.value;
     }
     if (includedDistanceKm !== undefined) {
       if (!validateNumeric(includedDistanceKm)) return errorResponse(res, "Invalid includedDistanceKm", 400);

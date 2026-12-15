@@ -110,7 +110,7 @@ export const updateFare = async (id, data, updatedBy = null) => {
     data.nightChargePercent !== undefined
   ) {
     const historyEntry = {
-      baseFare: data.baseFare !== undefined ? Number(data.baseFare) : (current.baseFare || 0),
+      baseFare: data.baseFare !== undefined ? Number(data.baseFare || 0) : (current.baseFare || 0),
       includedDistanceKm: data.includedDistanceKm !== undefined ? Number(data.includedDistanceKm) : (current.includedDistanceKm || 0),
       perKmRate: data.perKmRate !== undefined ? Number(data.perKmRate) : current.perKmRate,
       perTonRate: data.perTonRate !== undefined ? Number(data.perTonRate) : current.perTonRate,

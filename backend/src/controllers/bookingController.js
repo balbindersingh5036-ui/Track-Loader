@@ -1274,6 +1274,9 @@ export const completeTrip = async (req, res) => {
     if (currentBooking.bookingStatus === "completed") {
       return successResponse(res, { booking: currentBooking }, "Delivery already completed");
     }
+    if (currentBooking.bookingStatus === "in-progress" && currentBooking.tripCompletedAt) {
+      return successResponse(res, { booking: currentBooking }, "Trip already completed; awaiting cash collection");
+    }
     if (currentBooking.bookingStatus !== "in-progress") {
       return errorResponse(res, "Trip is not in progress", 400);
     }
@@ -1296,26 +1299,41 @@ export const completeTrip = async (req, res) => {
     }
 
     const hasRequestedAdjustments = Number(waitingMinutes) > 0 || Number(extraDistanceKm) > 0;
+    const requiresCodCollection =
+      (currentBooking.paymentMethod || "COD") === "COD" &&
+      currentBooking.paymentStatus !== "paid";
+    const completionTime = new Date();
+    const completionSet = {
+      tripCompletedAt: completionTime,
+      "postTripAdjustments.waitingMinutes": Number(waitingMinutes),
+      "postTripAdjustments.waitingReason": Number(waitingMinutes) > 0 ? waitingReason : "",
+      "postTripAdjustments.actualDistanceKm": Number(actualDistanceKm),
+      "postTripAdjustments.actualDistanceProvided": true,
+      "postTripAdjustments.extraDistanceKm": Number(extraDistanceKm),
+      "postTripAdjustments.extraDistanceReason": Number(extraDistanceKm) > 0 ? extraDistanceReason.trim() : "",
+      "postTripAdjustments.waitingApproved": false,
+      "postTripAdjustments.extraDistanceApproved": false,
+      "postTripAdjustments.status": hasRequestedAdjustments ? "awaiting_customer_approval" : "not_required",
+      "postTripAdjustments.driverSubmittedAt": hasRequestedAdjustments ? completionTime : null,
+      settlementStatus: hasRequestedAdjustments ? "awaiting_customer_approval" : "pending"
+    };
+    if (!requiresCodCollection) {
+      completionSet.bookingStatus = "completed";
+      completionSet.completedAt = completionTime;
+    } else {
+      completionSet.paymentStatus = "pending";
+    }
+
+    const completionUpdate = { $set: completionSet };
+    if (!requiresCodCollection) {
+      completionUpdate.$push = {
+        assignmentHistory: { action: "completed", actor: req.user._id, actorRole: "driver", driver: driver._id }
+      };
+    }
+
     const booking = await Booking.findOneAndUpdate(
       { _id: id, driver: driver._id, bookingStatus: "in-progress" },
-      {
-        $set: {
-          bookingStatus: "completed",
-          completedAt: new Date(),
-          "postTripAdjustments.waitingMinutes": Number(waitingMinutes),
-          "postTripAdjustments.waitingReason": Number(waitingMinutes) > 0 ? waitingReason : "",
-          "postTripAdjustments.actualDistanceKm": Number(actualDistanceKm),
-          "postTripAdjustments.actualDistanceProvided": true,
-          "postTripAdjustments.extraDistanceKm": Number(extraDistanceKm),
-          "postTripAdjustments.extraDistanceReason": Number(extraDistanceKm) > 0 ? extraDistanceReason.trim() : "",
-          "postTripAdjustments.waitingApproved": false,
-          "postTripAdjustments.extraDistanceApproved": false,
-          "postTripAdjustments.status": hasRequestedAdjustments ? "awaiting_customer_approval" : "not_required",
-          "postTripAdjustments.driverSubmittedAt": hasRequestedAdjustments ? new Date() : null,
-          settlementStatus: hasRequestedAdjustments ? "awaiting_customer_approval" : "pending"
-        },
-        $push: { assignmentHistory: { action: "completed", actor: req.user._id, actorRole: "driver", driver: driver._id } }
-      },
+      completionUpdate,
       { new: true }
     );
     if (!booking) return errorResponse(res, "Not in progress", 400);
@@ -1352,8 +1370,10 @@ export const completeTrip = async (req, res) => {
       }
     }
     await booking.save();
-    await Driver.findByIdAndUpdate(driver._id, { $inc: { totalTrips: 1 } });
-    if (booking.vehicle) await Vehicle.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+    if (!requiresCodCollection) {
+      await Driver.findByIdAndUpdate(driver._id, { $inc: { totalTrips: 1 } });
+      if (booking.vehicle) await Vehicle.findByIdAndUpdate(booking.vehicle, { isAvailable: true });
+    }
 
     await notifyCustomer(
       booking.customer,

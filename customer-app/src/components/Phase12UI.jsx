@@ -249,7 +249,7 @@ export const Empty = ({
   </Card>
 );
 
-export const Status = ({ value, assignmentStatus, assigned = false, style }) => {
+export const Status = ({ value, assignmentStatus, assigned = false, tripCompleted = false, style }) => {
   const norm = (value || "unknown").toLowerCase().replace(/_/g, "-");
   let badgeStyle = styles.statusNeutral;
   let textStyle = styles.statusTextNeutral;
@@ -257,13 +257,15 @@ export const Status = ({ value, assignmentStatus, assigned = false, style }) => 
     ? "Awaiting Driver Acceptance"
     : assignmentStatus === "rejected" || norm === "rejected"
       ? "Driver Rejected"
-      : norm === "accepted"
-        ? "Driver Accepted"
-          : norm === "pending" && assigned
-            ? "Awaiting Driver Acceptance"
-            : norm === "pending"
-          ? "Pending Agency Assignment"
-          : norm.replace(/-/g, " ");
+      : norm === "in-progress" && tripCompleted
+        ? "Trip Completed · Payment Pending"
+        : norm === "accepted"
+          ? "Driver Accepted"
+            : norm === "pending" && assigned
+              ? "Awaiting Driver Acceptance"
+              : norm === "pending"
+            ? "Pending Agency Assignment"
+            : norm.replace(/-/g, " ");
 
   if (["completed", "accepted", "approved", "delivered", "active", "paid"].includes(norm)) {
     badgeStyle = styles.statusSuccess;

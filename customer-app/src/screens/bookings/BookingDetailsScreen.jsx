@@ -297,6 +297,8 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
   const isCancellable = ["pending", "accepted"].includes(booking.bookingStatus);
   const isCompleted = booking.bookingStatus === "completed";
+  const isTripCompletedPendingCash = booking.bookingStatus === "in-progress" && Boolean(booking.tripCompletedAt);
+  const canRateBooking = isCompleted && ((booking.paymentMethod || "COD") !== "COD" || booking.paymentStatus === "paid");
   const isPassenger = isPassengerCategory(booking);
   const adjustmentRates = booking.pricingSnapshot || {};
   const requestedAdjustments = booking.postTripAdjustments || {};
@@ -354,6 +356,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
               value={booking.bookingStatus}
               assignmentStatus={booking.assignmentStatus}
               assigned={Boolean(booking.driver)}
+              tripCompleted={Boolean(booking.tripCompletedAt)}
               style={styles.statusBadgeWrap}
             />
           </View>
@@ -362,8 +365,10 @@ export default function BookingDetailsScreen({ route, navigation }) {
         <View style={styles.divider} />
 
         <View style={styles.fareRow}>
-          <Text style={styles.fareLabel}>Estimated Total</Text>
-          <Text style={styles.fareValue}>₹{booking.estimatedFare}</Text>
+          <Text style={styles.fareLabel}>
+            {isTripCompletedPendingCash || isCompleted ? "Final Fare" : "Estimated Total"}
+          </Text>
+          <Text style={styles.fareValue}>₹{booking.finalFare ?? booking.estimatedFare}</Text>
         </View>
       </Card>
 
@@ -751,12 +756,12 @@ export default function BookingDetailsScreen({ route, navigation }) {
               />
             ) : null}
           </View>
-        ) : isCompleted ? (
+        ) : isCompleted || isTripCompletedPendingCash ? (
           <View style={[styles.codNoticeBox, { marginTop: 12 }]}>
             <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
             <Text style={styles.codNoticeText}>
               {booking.paymentMethod === "COD"
-                ? `Collect the final fare of ₹${Number(finalSnapshot?.finalFare ?? booking.estimatedFare).toFixed(2)} in cash from the driver.`
+                ? `Trip completed. Please pay ₹${Number(finalSnapshot?.finalFare ?? booking.finalFare ?? booking.estimatedFare).toFixed(2)} in cash to the driver to finalize this booking.`
                 : "Waiting for customer approval of delivery adjustments before final settlement."}
             </Text>
           </View>
@@ -818,8 +823,8 @@ export default function BookingDetailsScreen({ route, navigation }) {
           onPress={() => navigation.navigate("BookingReceipt", { booking })}
         />
 
-        {/* RATE DRIVER IF COMPLETED */}
-        {isCompleted && !hasRating ? (
+        {/* RATE DRIVER IF COMPLETED AND SETTLED */}
+        {canRateBooking && !hasRating ? (
           <Button
             title={isPassenger ? "Rate Ride Experience" : "Rate Delivery Experience"}
             icon={<Ionicons name="star" size={16} color={colors.white} />}

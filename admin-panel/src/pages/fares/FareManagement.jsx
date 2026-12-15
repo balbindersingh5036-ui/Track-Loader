@@ -173,7 +173,7 @@ export default function FareManagement() {
 
     setEditingTarget(item);
     setEditForm({
-      baseFare: isPassenger && isNewRecord ? '100' : String(item.baseFare ?? 0),
+      baseFare: isPassenger && isNewRecord ? '100' : (item.baseFare != null ? String(item.baseFare) : ''),
       includedDistanceKm: isPassenger && isNewRecord ? '5' : String(item.includedDistanceKm ?? 0),
       perKmRate: isPassenger && isNewRecord ? '20' : (item.perKmRate != null ? String(item.perKmRate) : ''),
       perTonRate: item.perTonRate != null ? String(item.perTonRate) : '',
@@ -195,7 +195,8 @@ export default function FareManagement() {
     const targetType = editingTarget.type || editingTarget.vehicleType;
     const isPassenger = isPassengerCategory(editingTarget);
 
-    const baseFare = Number(editForm.baseFare || 0);
+    const rawBaseFare = String(editForm.baseFare ?? '').trim();
+    const baseFare = rawBaseFare === '' ? 0 : Number(rawBaseFare);
     const includedDistanceKm = isPassenger ? Number(editForm.includedDistanceKm || 0) : 0;
     const perKmRate = Number(editForm.perKmRate);
     const perTonRate = isPassenger ? 0 : Number(editForm.perTonRate);
@@ -668,7 +669,7 @@ export default function FareManagement() {
                   {/* PASSENGER FARE FIELDS ONLY (EV Passenger & Taxi) */}
                   <div style={{ marginBottom: '16px' }}>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                      1. Base Fare (₹) *
+                      1. Base Fare (₹)
                     </label>
                     <div style={{ position: 'relative' }}>
                       <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#64748b', fontWeight: '600' }}>₹</span>
@@ -676,14 +677,13 @@ export default function FareManagement() {
                         type="number"
                         step="0.01"
                         min="0"
-                        required
-                        placeholder="e.g. 100"
+                        placeholder="Optional (defaults to 0)"
                         value={editForm.baseFare}
                         onChange={(e) => setEditForm({ ...editForm, baseFare: e.target.value })}
                         style={{ width: '100%', padding: '10px 12px 10px 28px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                       />
                     </div>
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>Starting base fare covering the included distance.</span>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>Optional — leave blank if no base fare applies.</span>
                   </div>
 
                   <div style={{ marginBottom: '16px' }}>
