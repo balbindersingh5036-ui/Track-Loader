@@ -100,10 +100,15 @@ export const validateVehiclePolicy = async ({
 
 export const validateGoodsVehiclePolicy = validateVehiclePolicy;
 
+const WILDCARD_AREAS = new Set(["all", "all areas", "all cities", "any", "anywhere", "*"]);
+
 export const vehicleServesRoute = (vehicle, pickupAddress, dropAddress) => {
   const areas = vehicle?.serviceAreas || [];
   if (!areas.length) return false;
   const normalize = (address) => String(address || "").trim().toLowerCase();
+  if (areas.some((area) => WILDCARD_AREAS.has(normalize(area)))) {
+    return true;
+  }
   const pickup = normalize(pickupAddress);
   const drop = normalize(dropAddress);
   if (!pickup || !drop) return false;

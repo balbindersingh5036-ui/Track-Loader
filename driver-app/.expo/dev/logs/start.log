@@ -2368,3 +2368,9 @@
 {"_e":"metro:bundling:progress","_t":1797270373461,"id":"1","progress":0.04000000000000001,"total":44,"current":3}
 {"_e":"metro:bundling:progress","_t":1797270373924,"id":"1","progress":0.04000000000000001,"total":44,"current":4}
 {"_e":"metro:bundling:progress","_t":1797270374115,"id":"1","progress":0.09467455621301776,"total":143,"current":44}
+{"_e":"root:init","_t":1797270555109,"format":"v0-jsonl","version":"57.0.27"}
+{"_e":"env:mode","_t":1797270555112,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797270555119,"mode":"development","files":["../..\\..\\.env.development","../..\\..\\.env"],"env":{"EXPO_PUBLIC_API_URL":"https://track-loader.onrender.com/api"}}
+{"_e":"devserver:start","_t":1797270556546,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797270558317,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797270560145,"plugins":[]}
