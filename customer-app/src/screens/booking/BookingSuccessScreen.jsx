@@ -50,20 +50,25 @@ export default function BookingSuccessScreen({ route, navigation }) {
       ) : null}
 
       <Card style={styles.detailsCard}>
-        <View style={styles.cardTopRow}>
-          <View>
+        <View style={styles.cardHeaderBlock}>
+          <View style={styles.bookingIdBlock}>
             <Text style={styles.bookingIdLabel}>Booking ID</Text>
             <Text style={styles.bookingIdValue}>{booking.bookingId}</Text>
           </View>
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          <View style={styles.badgesRow}>
             {booking.bookingMode ? (
-              <View style={{ backgroundColor: colors.surfaceAlt, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
-                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>
+              <View style={styles.modeBadge}>
+                <Text style={styles.modeBadgeText}>
                   {booking.bookingMode}
                 </Text>
               </View>
             ) : null}
-            <Status value={booking.bookingStatus} assignmentStatus={booking.assignmentStatus} assigned={Boolean(booking.driver)} />
+            <Status
+              value={booking.bookingStatus}
+              assignmentStatus={booking.assignmentStatus}
+              assigned={Boolean(booking.driver)}
+              style={styles.statusBadgeWrap}
+            />
           </View>
         </View>
 
@@ -150,10 +155,39 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 12
   },
-  cardTopRow: {
+  cardHeaderBlock: {
+    gap: 10,
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  bookingIdBlock: {
+    alignItems: "flex-start",
+    minWidth: 0
+  },
+  badgesRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "space-between"
+    gap: 8,
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  modeBadge: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    flexShrink: 0
+  },
+  modeBadgeText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase"
+  },
+  statusBadgeWrap: {
+    flexShrink: 1,
+    maxWidth: "100%"
   },
   bookingIdLabel: {
     color: colors.textMuted,

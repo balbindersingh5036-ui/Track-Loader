@@ -33,6 +33,16 @@ import {
   isValidCategoryVehicleType,
   SERVICE_CATEGORIES
 } from "../utils/vehicleCategories.js";
+import {
+  decryptCustomerStartOtp,
+  encryptCustomerStartOtp,
+  generateStartOtpCode,
+  hashStartOtp,
+  START_OTP_LOCK_MS,
+  START_OTP_MAX_ATTEMPTS,
+  START_OTP_TTL_MS,
+  verifyStartOtpHash
+} from "../utils/tripStartOtp.js";
 import { vehicleServesRoute } from "../services/vehicleCategoryService.js";
 import {
   calculateFinalPricingSnapshot,
@@ -659,15 +669,41 @@ export const getMyBookings = async (req, res) => {
   }
 };
 
+const stripStartOtpFields = (bookingDoc) => {
+  if (!bookingDoc) return bookingDoc;
+  const plain = typeof bookingDoc.toObject === "function" ? bookingDoc.toObject() : { ...bookingDoc };
+  delete plain.startOtpHash;
+  delete plain.startOtpEncrypted;
+  delete plain.startOtpAttempts;
+  delete plain.startOtpLockedUntil;
+  delete plain.startOtpUsedAt;
+  delete plain.startOtpExpiresAt;
+  delete plain.startOtp;
+  return plain;
+};
+
+const isPassengerTripBooking = (bookingDoc) =>
+  Boolean(
+    bookingDoc &&
+      (isPassengerCategory(bookingDoc.serviceCategory) ||
+        isPassengerCategory(bookingDoc.vehicleType))
+  );
+
 export const getBookingById = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) return errorResponse(res, "Invalid booking ID", 400);
 
-    const booking = await Booking.findById(id)
-      .populate("customer", "name phone email profileImage")
-      .populate("driver", "user phone approvalStatus isActive")
-      .populate("vehicle", "vehicleNumber vehicleModel vehicleType loadCapacity bodyType");
+    let bookingQuery = Booking.findById(id);
+    if (bookingQuery?.select && req.user?.role === "customer") {
+      bookingQuery = bookingQuery.select("+startOtpEncrypted +startOtpExpiresAt +startOtpUsedAt");
+    }
+    const booking = bookingQuery?.populate
+      ? await bookingQuery
+          .populate("customer", "name phone email profileImage")
+          .populate("driver", "user phone approvalStatus isActive")
+          .populate("vehicle", "vehicleNumber vehicleModel vehicleType loadCapacity bodyType")
+      : await bookingQuery;
 
     if (!booking) return errorResponse(res, "Booking not found", 404);
 
@@ -677,7 +713,24 @@ export const getBookingById = async (req, res) => {
       if (!driver || (booking.driver && booking.driver._id.toString() !== driver._id.toString())) return errorResponse(res, "Access denied", 403);
     }
 
-    return successResponse(res, { booking }, "Booking fetched");
+    const sanitizedBooking = stripStartOtpFields(booking);
+
+    if (
+      req.user.role === "customer" &&
+      isPassengerTripBooking(booking) &&
+      booking.bookingStatus === "accepted" &&
+      !booking.startOtpUsedAt &&
+      booking.startOtpExpiresAt &&
+      booking.startOtpExpiresAt > new Date()
+    ) {
+      const activeOtp = decryptCustomerStartOtp(booking.startOtpEncrypted, booking._id);
+      if (activeOtp) {
+        sanitizedBooking.startOtp = activeOtp;
+        sanitizedBooking.startOtpExpiresAt = booking.startOtpExpiresAt;
+      }
+    }
+
+    return successResponse(res, { booking: sanitizedBooking }, "Booking fetched");
   } catch (error) {
     return errorResponse(res, "Failed to fetch booking", 500);
   }
@@ -822,12 +875,15 @@ export const acceptBooking = async (req, res) => {
       return errorResponse(res, "Agency association is pending or rejected", 403);
     }
 
-    const booking = await Booking.findOne({
+    const acceptBookingQuery = Booking.findOne({
       _id: id,
       driver: driver._id,
       bookingStatus: "pending",
       assignmentStatus: { $in: ["pending_acceptance", "unassigned", null] }
     });
+    const booking = acceptBookingQuery?.select
+      ? await acceptBookingQuery.select("+startOtpHash +startOtpExpiresAt +startOtpUsedAt")
+      : await acceptBookingQuery;
     if (!booking) return errorResponse(res, "This booking is not awaiting your acceptance", 403);
     if (await hasConflictingDriverBooking(driver._id, booking._id)) {
       return errorResponse(res, "Driver already has another active booking", 409);
@@ -851,10 +907,29 @@ export const acceptBooking = async (req, res) => {
       : Number(booking.weight?.value || 0);
     if (vehicleCapacityKg < bookingWeightKg) return errorResponse(res, "Assigned vehicle capacity is insufficient", 400);
 
+    const acceptSetFields = { bookingStatus: "accepted", assignmentStatus: "accepted", acceptedAt: new Date() };
+    const now = new Date();
+    const isPassengerAccept = isPassengerTripBooking(booking);
+    const hasActiveOtp = Boolean(
+      booking.startOtpHash &&
+        !booking.startOtpUsedAt &&
+        booking.startOtpExpiresAt &&
+        booking.startOtpExpiresAt > now
+    );
+    if (isPassengerAccept && !hasActiveOtp) {
+      const otpCode = generateStartOtpCode();
+      acceptSetFields.startOtpHash = hashStartOtp(otpCode, booking._id);
+      acceptSetFields.startOtpEncrypted = encryptCustomerStartOtp(otpCode, booking._id);
+      acceptSetFields.startOtpExpiresAt = new Date(now.getTime() + START_OTP_TTL_MS);
+      acceptSetFields.startOtpUsedAt = null;
+      acceptSetFields.startOtpAttempts = 0;
+      acceptSetFields.startOtpLockedUntil = null;
+    }
+
     const updatedBooking = await Booking.findOneAndUpdate(
       { _id: id, driver: driver._id, bookingStatus: "pending", assignmentStatus: { $in: ["pending_acceptance", "unassigned", null] } },
       {
-        $set: { bookingStatus: "accepted", assignmentStatus: "accepted", acceptedAt: new Date() },
+        $set: acceptSetFields,
         $push: {
           assignmentHistory: {
             action: "accepted",
@@ -869,7 +944,16 @@ export const acceptBooking = async (req, res) => {
     );
     if (!updatedBooking) return errorResponse(res, "Already accepted", 409);
 
-    await notifyCustomer(updatedBooking.customer, "Booking Accepted", "Your booking has been accepted", updatedBooking._id);
+    const sanitizedAcceptedBooking = stripStartOtpFields(updatedBooking);
+
+    await notifyCustomer(
+      updatedBooking.customer,
+      "Booking Accepted",
+      isPassengerAccept
+        ? "Your booking has been accepted. Share the Start OTP from Booking Details with your driver to start the trip."
+        : "Your booking has been accepted",
+      updatedBooking._id
+    );
     let assignedAgency = null;
     if (updatedBooking.agency) {
       assignedAgency = await Agency.findById(updatedBooking.agency);
@@ -877,9 +961,9 @@ export const acceptBooking = async (req, res) => {
         await notifyDriver(assignedAgency.owner, "Driver Accepted Booking", `Driver accepted booking ${updatedBooking.bookingId}.`, updatedBooking._id);
       }
     }
-    emitBookingEvent(updatedBooking, "booking:accepted", assignedAgency?.owner);
+    emitBookingEvent(sanitizedAcceptedBooking, "booking:accepted", assignedAgency?.owner);
 
-    return successResponse(res, { booking: updatedBooking }, "Accepted");
+    return successResponse(res, { booking: sanitizedAcceptedBooking }, "Accepted");
   } catch (error) {
     return errorResponse(res, "Failed", 500);
   }
@@ -947,9 +1031,16 @@ export const startTrip = async (req, res) => {
     const driver = await Driver.findOne({ user: req.user._id });
     if (!driver) return errorResponse(res, "Driver profile not found", 404);
 
-    const currentBooking = await Booking.findOne({ _id: id, driver: driver._id });
+    const bookingQuery = Booking.findOne({ _id: id, driver: driver._id });
+    const currentBooking = bookingQuery?.select
+      ? await bookingQuery.select("+startOtpHash +startOtpExpiresAt +startOtpUsedAt +startOtpAttempts +startOtpLockedUntil")
+      : await bookingQuery;
+
+    if (!currentBooking) return errorResponse(res, "Booking not assigned to this driver", 403);
+
+    const isPassenger = isPassengerTripBooking(currentBooking);
     if (
-      currentBooking &&
+      !isPassenger &&
       (currentBooking.serviceCategory || SERVICE_CATEGORIES.TRUCK) !== SERVICE_CATEGORIES.TRUCK &&
       !currentBooking.loadedAt
     ) {
@@ -962,20 +1053,73 @@ export const startTrip = async (req, res) => {
       return errorResponse(res, "Verify the estimated fare payment before starting this online booking", 409);
     }
 
+    if (currentBooking.bookingStatus !== "accepted") {
+      return errorResponse(res, "Not accepted", 400);
+    }
+
+    const now = new Date();
+    if (isPassenger) {
+      const submittedOtp = String(req.body?.otp || "").trim();
+      if (!/^\d{6}$/.test(submittedOtp)) {
+        return errorResponse(res, "Please enter the 6-digit Start OTP from the customer", 400);
+      }
+      if (currentBooking.startOtpUsedAt) {
+        return errorResponse(res, "This Start OTP has already been used", 409);
+      }
+      if (currentBooking.startOtpLockedUntil && currentBooking.startOtpLockedUntil > now) {
+        return errorResponse(res, "Too many incorrect OTP attempts. Please try again later.", 429);
+      }
+      if (!currentBooking.startOtpHash || !currentBooking.startOtpExpiresAt || currentBooking.startOtpExpiresAt <= now) {
+        return errorResponse(res, "Start OTP has expired. Ask the customer to refresh Booking Details for a new OTP.", 400);
+      }
+
+      const isOtpValid = verifyStartOtpHash(submittedOtp, currentBooking.startOtpHash, currentBooking._id);
+      if (!isOtpValid) {
+        const nextAttempts = Number(currentBooking.startOtpAttempts || 0) + 1;
+        const lockUpdates = { startOtpAttempts: nextAttempts };
+        if (nextAttempts >= START_OTP_MAX_ATTEMPTS) {
+          lockUpdates.startOtpLockedUntil = new Date(now.getTime() + START_OTP_LOCK_MS);
+        }
+        await Booking.findOneAndUpdate(
+          { _id: id, driver: driver._id },
+          { $set: lockUpdates }
+        );
+        if (nextAttempts >= START_OTP_MAX_ATTEMPTS) {
+          return errorResponse(res, "Too many incorrect OTP attempts. Please try again later.", 429);
+        }
+        return errorResponse(res, "Incorrect Start OTP. Please verify with the customer.", 400);
+      }
+    }
+
+    const startFilter = isPassenger
+      ? { _id: id, driver: driver._id, bookingStatus: "accepted", startOtpUsedAt: null }
+      : { _id: id, driver: driver._id, bookingStatus: "accepted" };
+    const startSet = isPassenger
+      ? {
+          bookingStatus: "in-progress",
+          startedAt: now,
+          startOtpUsedAt: now,
+          startOtpAttempts: 0,
+          startOtpLockedUntil: null
+        }
+      : { bookingStatus: "in-progress", startedAt: now };
+
     const booking = await Booking.findOneAndUpdate(
-      { _id: id, driver: driver._id, bookingStatus: "accepted" },
+      startFilter,
       {
-        $set: { bookingStatus: "in-progress", startedAt: new Date() },
+        $set: startSet,
         $push: { assignmentHistory: { action: "started", actor: req.user._id, actorRole: "driver", driver: driver._id } }
       },
       { new: true }
     );
-    if (!booking) return errorResponse(res, "Not accepted", 400);
+    if (!booking) return errorResponse(res, isPassenger ? "Trip already started or OTP already used" : "Not accepted", 400);
+
+    const sanitizedStartedBooking = stripStartOtpFields(booking);
 
     await notifyCustomer(booking.customer, "Trip Started", "Your trip has started", booking._id);
-    emitBookingEvent(booking, "booking:started");
+    emitBookingEvent(sanitizedStartedBooking, "booking:started");
 
-    return successResponse(res, { booking }, "Started");
+    return successResponse(res, { booking: sanitizedStartedBooking }, "Started");
   } catch (error) {
     console.error("startTrip error:", error);
     return errorResponse(res, "Failed", 500);

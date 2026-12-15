@@ -306,25 +306,32 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
       {/* HEADER CARD */}
       <Card style={styles.headerCard}>
-        <View style={styles.topRow}>
-          <View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <View style={styles.headerBlock}>
+          <View style={styles.bookingIdSection}>
+            <View style={styles.bookingIdRow}>
               <Text style={styles.bookingId}>{booking.bookingId}</Text>
               <EVBadge vehicle={booking} size="small" />
             </View>
-            <Text style={styles.bookingDate}>
-              {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : ""}
-            </Text>
+            {booking.createdAt ? (
+              <Text style={styles.bookingDate}>
+                {new Date(booking.createdAt).toLocaleDateString()}
+              </Text>
+            ) : null}
           </View>
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          <View style={styles.badgesRow}>
             {booking.bookingMode ? (
-              <View style={{ backgroundColor: colors.surfaceAlt, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
-                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700", textTransform: "uppercase" }}>
+              <View style={styles.modeBadge}>
+                <Text style={styles.modeBadgeText}>
                   {booking.bookingMode}
                 </Text>
               </View>
             ) : null}
-            <Status value={booking.bookingStatus} assignmentStatus={booking.assignmentStatus} assigned={Boolean(booking.driver)} />
+            <Status
+              value={booking.bookingStatus}
+              assignmentStatus={booking.assignmentStatus}
+              assigned={Boolean(booking.driver)}
+              style={styles.statusBadgeWrap}
+            />
           </View>
         </View>
 
@@ -335,6 +342,38 @@ export default function BookingDetailsScreen({ route, navigation }) {
           <Text style={styles.fareValue}>₹{booking.estimatedFare}</Text>
         </View>
       </Card>
+
+      {/* TRIP START OTP CARD (EV PASSENGER & TAXI) */}
+      {isPassenger && booking.bookingStatus === "accepted" && booking.startOtp ? (
+        <Card style={styles.otpCard}>
+          <View style={styles.otpHeaderRow}>
+            <View style={styles.otpIconWrap}>
+              <Ionicons name="key-outline" size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.otpTitle}>Trip Start OTP</Text>
+              <Text style={styles.otpSubtitle}>
+                Share this OTP with your driver to start the trip.
+              </Text>
+            </View>
+          </View>
+          <View style={styles.otpDigitsRow}>
+            {String(booking.startOtp)
+              .slice(0, 6)
+              .split("")
+              .map((digit, idx) => (
+                <View key={`${idx}-${digit}`} style={styles.otpDigitBox}>
+                  <Text style={styles.otpDigitText}>{digit}</Text>
+                </View>
+              ))}
+          </View>
+          {booking.startOtpExpiresAt ? (
+            <Text style={styles.otpExpiryText}>
+              Expires at {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
 
       {/* ROUTE CARD */}
       <Card>
@@ -368,7 +407,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
         <View style={styles.routeBox}>
           <View style={styles.routeItem}>
             <Ionicons name="radio-button-on" size={14} color={colors.primary} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.routeLabel}>Pickup Location</Text>
               <Text style={styles.routeText}>{booking.pickup?.address}</Text>
             </View>
@@ -378,7 +417,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
           <View style={styles.routeItem}>
             <Ionicons name="location" size={14} color={colors.danger} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.routeLabel}>Drop-Off Location</Text>
               <Text style={styles.routeText}>{booking.drop?.address}</Text>
             </View>
@@ -402,7 +441,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
             <View style={styles.driverAvatar}>
               <Ionicons name="person" size={20} color={colors.primary} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.driverName}>
                 {booking.driver.fullName || booking.driver.name || "Assigned Driver"}
               </Text>
@@ -422,7 +461,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
         <View style={styles.vehicleInfoRow}>
           <Text style={styles.infoLabel}>Service Category:</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={styles.infoValueGroup}>
             <Text style={styles.infoValue}>
               {getVehicleCategoryLabel(booking)}
             </Text>
@@ -432,7 +471,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
         <View style={styles.vehicleInfoRow}>
           <Text style={styles.infoLabel}>Vehicle Model:</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={styles.infoValueGroup}>
             <Text style={styles.infoValue}>
               {getCleanVehicleDisplayName(booking, booking.vehicleType)}
             </Text>
@@ -683,21 +722,14 @@ export default function BookingDetailsScreen({ route, navigation }) {
             <Pressable
               style={[
                 styles.paymentOptionCard,
-                (booking.paymentMethod || "COD") === "COD" && styles.paymentOptionCardActive
+                styles.paymentOptionCardActive
               ]}
               disabled={switchingPayment}
               onPress={() => handleSwitchPaymentMethod("COD")}
             >
               <View style={styles.paymentRadioRow}>
-                <View
-                  style={[
-                    styles.radioDot,
-                    (booking.paymentMethod || "COD") === "COD" && styles.radioDotActive
-                  ]}
-                >
-                  {(booking.paymentMethod || "COD") === "COD" ? (
-                    <View style={styles.radioDotInner} />
-                  ) : null}
+                <View style={[styles.radioDot, styles.radioDotActive]}>
+                  <View style={styles.radioDotInner} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -713,66 +745,17 @@ export default function BookingDetailsScreen({ route, navigation }) {
                 <MaterialCommunityIcons
                   name="cash-multiple"
                   size={24}
-                  color={(booking.paymentMethod || "COD") === "COD" ? colors.primary : colors.textMuted}
+                  color={colors.primary}
                 />
               </View>
             </Pressable>
 
-            {/* Online Option */}
-            <Pressable
-              style={[
-                styles.paymentOptionCard,
-                booking.paymentMethod === "ONLINE" && styles.paymentOptionCardActive
-              ]}
-              disabled={switchingPayment}
-              onPress={() => handleSwitchPaymentMethod("ONLINE")}
-            >
-              <View style={styles.paymentRadioRow}>
-                <View
-                  style={[
-                    styles.radioDot,
-                    booking.paymentMethod === "ONLINE" && styles.radioDotActive
-                  ]}
-                >
-                  {booking.paymentMethod === "ONLINE" ? (
-                    <View style={styles.radioDotInner} />
-                  ) : null}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text style={styles.paymentOptionTitle}>Pay Online (Razorpay)</Text>
-                    <View style={styles.badgeDigital}>
-                      <Text style={styles.badgeDigitalText}>Digital</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.paymentOptionDesc}>
-                    Pay securely with UPI, Credit/Debit Card, or Net Banking.
-                  </Text>
-                </View>
-                <Ionicons
-                  name="card-outline"
-                  size={22}
-                  color={booking.paymentMethod === "ONLINE" ? colors.primary : colors.textMuted}
-                />
-              </View>
-            </Pressable>
-
-            {booking.paymentMethod === "ONLINE" && paymentEnabled ? (
-              <Button
-                title="Pay Online (Razorpay)"
-                loading={busy}
-                icon={<Ionicons name="card-outline" size={16} color={colors.white} />}
-                onPress={() => createPaymentOrder("initial")}
-                style={{ marginTop: 4 }}
-              />
-            ) : (
-              <View style={styles.codNoticeBox}>
-                <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
-                <Text style={styles.codNoticeText}>
-                  Pay the driver in cash according to the booking payment terms.
-                </Text>
-              </View>
-            )}
+            <View style={styles.codNoticeBox}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
+              <Text style={styles.codNoticeText}>
+                Pay the driver in cash according to the booking payment terms.
+              </Text>
+            </View>
           </View>
         )}
       </Card>
@@ -853,15 +836,54 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10
   },
-  topRow: {
+  headerBlock: {
+    gap: 10,
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  bookingIdSection: {
+    alignItems: "flex-start",
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  bookingIdRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    gap: 6,
+    flexWrap: "wrap",
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  badgesRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    minWidth: 0,
+    maxWidth: "100%"
+  },
+  modeBadge: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    flexShrink: 0
+  },
+  modeBadgeText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase"
+  },
+  statusBadgeWrap: {
+    flexShrink: 1,
+    maxWidth: "100%"
   },
   bookingId: {
     color: colors.text,
     fontSize: 17,
-    fontWeight: "800"
+    fontWeight: "800",
+    flexShrink: 1
   },
   bookingDate: {
     color: colors.textMuted,
@@ -875,7 +897,10 @@ const styles = StyleSheet.create({
   fareRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
+    minWidth: 0
   },
   fareLabel: {
     color: colors.textMuted,
@@ -885,18 +910,81 @@ const styles = StyleSheet.create({
   fareValue: {
     color: colors.text,
     fontSize: 20,
-    fontWeight: "800"
+    fontWeight: "800",
+    textAlign: "right"
   },
   sectionTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
     marginBottom: 4
   },
   sectionTitle: {
     color: colors.text,
     fontSize: 15,
     fontWeight: "700"
+  },
+  otpCard: {
+    padding: 16,
+    gap: 12,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primary
+  },
+  otpHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 0
+  },
+  otpIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  otpTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  otpSubtitle: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17
+  },
+  otpDigitsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 6,
+    flexWrap: "wrap"
+  },
+  otpDigitBox: {
+    flex: 1,
+    minWidth: 40,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  otpDigitText: {
+    color: colors.primary,
+    fontSize: 20,
+    fontWeight: "800"
+  },
+  otpExpiryText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600",
+    textAlign: "right"
   },
   routeBox: {
     backgroundColor: colors.surfaceAlt,
@@ -971,24 +1059,42 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
+    minWidth: 0,
     paddingVertical: 3
+  },
+  infoValueGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    flexShrink: 1,
+    minWidth: 0,
+    gap: 6
   },
   infoLabel: {
     color: colors.textMuted,
-    fontSize: 13
+    fontSize: 13,
+    flexShrink: 0
   },
   infoValue: {
     color: colors.text,
     fontSize: 13,
     fontWeight: "600",
-    textTransform: "capitalize"
+    textTransform: "capitalize",
+    flexShrink: 1,
+    textAlign: "right"
   },
   cargoGrid: {
     flexDirection: "row",
-    gap: 10
+    flexWrap: "wrap",
+    gap: 10,
+    minWidth: 0
   },
   cargoItem: {
     flex: 1,
+    minWidth: 120,
     backgroundColor: colors.surfaceAlt,
     borderRadius: 8,
     padding: 10,

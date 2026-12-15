@@ -503,6 +503,42 @@ const bookingSchema = new mongoose.Schema(
       default: null
     },
 
+    startOtpHash: {
+      type: String,
+      default: null,
+      select: false
+    },
+
+    startOtpEncrypted: {
+      type: String,
+      default: null,
+      select: false
+    },
+
+    startOtpExpiresAt: {
+      type: Date,
+      default: null,
+      select: false
+    },
+
+    startOtpUsedAt: {
+      type: Date,
+      default: null,
+      select: false
+    },
+
+    startOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false
+    },
+
+    startOtpLockedUntil: {
+      type: Date,
+      default: null,
+      select: false
+    },
+
     completedAt: {
       type: Date,
       default: null

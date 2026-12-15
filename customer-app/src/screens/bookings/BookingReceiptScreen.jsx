@@ -1,12 +1,85 @@
-import React from "react";
-import { Text, View, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
+import bookingService from "../../services/bookingService";
 import { Button, Card, Heading, Screen, Status } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
-import { getCleanVehicleDisplayName } from "../../utils/vehicleDisplay";
+import { getCleanVehicleDisplayName, isPassengerCategory } from "../../utils/vehicleDisplay";
 
 export default function BookingReceiptScreen({ route, navigation }) {
-  const booking = route.params?.booking || {};
+  const initialBooking = route.params?.booking || {};
+  const bookingId = initialBooking?._id || route.params?.bookingId;
+  const [booking, setBooking] = useState(initialBooking);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  const isPassenger = isPassengerCategory(booking);
+  const isAccepted = booking?.bookingStatus === "accepted";
+
+  useEffect(() => {
+    setBooking(route.params?.booking || {});
+    setOtpError("");
+  }, [route.params?.booking]);
+
+  useEffect(() => {
+    if (!bookingId || !isPassenger || !isAccepted || initialBooking?.startOtp) return;
+    if (typeof bookingService?.getBooking !== "function") return;
+    let active = true;
+    setOtpLoading(true);
+    setOtpError("");
+    bookingService
+      .getBooking(bookingId)
+      .then((fresh) => {
+        if (!active) return;
+        if (fresh) {
+          setBooking(fresh);
+          if (!fresh.startOtp) {
+            setOtpError("Trip Start OTP was not generated for this booking yet. Please confirm the backend has OTP verification enabled.");
+          }
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setOtpError("Unable to load Trip Start OTP right now. Please try again.");
+        }
+      })
+      .finally(() => {
+        if (active) setOtpLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [bookingId, initialBooking?.startOtp, isPassenger, isAccepted]);
+
+  const expiresAtMs = booking?.startOtpExpiresAt ? new Date(booking.startOtpExpiresAt).getTime() : null;
+  const isOtpExpired = Boolean(expiresAtMs && Number.isFinite(expiresAtMs) && expiresAtMs <= nowMs);
+  const showStartOtp = Boolean(isPassenger && isAccepted && booking?.startOtp && !isOtpExpired);
+
+  useEffect(() => {
+    if (!showStartOtp || !expiresAtMs) return;
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [showStartOtp, expiresAtMs]);
+
+  const handleCopyOtp = async () => {
+    if (!booking?.startOtp) return;
+    const code = String(booking.startOtp);
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        await Share.share({ message: code });
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore user-cancelled share sheet or unsupported clipboard
+    }
+  };
 
   return (
     <Screen>
@@ -22,12 +95,17 @@ export default function BookingReceiptScreen({ route, navigation }) {
             <View style={styles.logoBadge}>
               <MaterialCommunityIcons name="truck-fast" size={20} color={colors.white} />
             </View>
-            <View>
+            <View style={{ minWidth: 0, flexShrink: 1 }}>
               <Text style={styles.brandTitle}>LoadBalbin Logistics</Text>
               <Text style={styles.invoiceSub}>Transport Receipt</Text>
             </View>
           </View>
-          <Status value={booking.bookingStatus || "pending"} />
+          <Status
+            value={booking.bookingStatus || "pending"}
+            assignmentStatus={booking.assignmentStatus}
+            assigned={Boolean(booking.driver)}
+            style={{ flexShrink: 1, maxWidth: "100%" }}
+          />
         </View>
 
         <View style={styles.divider} />
@@ -84,7 +162,119 @@ export default function BookingReceiptScreen({ route, navigation }) {
           </View>
         </View>
 
+        {/* TRIP START OTP (EV PASSENGER & TAXI ONLY, ACCEPTED STATUS) */}
+        {showStartOtp ? (
+          <View style={styles.otpSection}>
+            <View style={styles.otpHeaderRow}>
+              <View style={styles.otpTitleGroup}>
+                <Ionicons name="key-outline" size={16} color={colors.primary} />
+                <Text style={styles.otpSectionLabel}>TRIP START OTP</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Copy OTP"
+                onPress={handleCopyOtp}
+                style={styles.copyOtpBtn}
+              >
+                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={colors.primary} />
+                <Text style={styles.copyOtpText}>{copied ? "Copied" : "Copy OTP"}</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.otpDigitsRow}>
+              {String(booking.startOtp)
+                .slice(0, 6)
+                .split("")
+                .map((digit, idx) => (
+                  <View key={`${idx}-${digit}`} style={styles.otpDigitBox}>
+                    <Text style={styles.otpDigitText}>{digit}</Text>
+                  </View>
+                ))}
+            </View>
+
+            <Text style={styles.otpMessage}>
+              Share this OTP with your driver to start your trip.
+            </Text>
+
+            {booking.startOtpExpiresAt ? (
+              <Text style={styles.otpExpiry}>
+                Valid until {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </Text>
+            ) : null}
+          </View>
+        ) : isPassenger && isAccepted && (otpLoading || (!isOtpExpired && otpError)) ? (
+          <View style={styles.otpMissingBox}>
+            {otpLoading ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
+              </View>
+            ) : (
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
+                <Text style={styles.otpMissingText}>{otpError}</Text>
+              </View>
+            )}
+          </View>
+        ) : null}
+
         <View style={styles.divider} />
+
+        {/* TRIP START OTP (EV PASSENGER & TAXI ONLY, ACCEPTED STATUS) */}
+        {showStartOtp ? (
+          <View style={styles.otpSection}>
+            <View style={styles.otpHeaderRow}>
+              <View style={styles.otpTitleGroup}>
+                <Ionicons name="key-outline" size={16} color={colors.primary} />
+                <Text style={styles.otpSectionLabel}>TRIP START OTP</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Copy OTP"
+                onPress={handleCopyOtp}
+                style={styles.copyOtpBtn}
+              >
+                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={colors.primary} />
+                <Text style={styles.copyOtpText}>{copied ? "Copied" : "Copy OTP"}</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.otpDigitsRow}>
+              {String(booking.startOtp)
+                .slice(0, 6)
+                .split("")
+                .map((digit, idx) => (
+                  <View key={`${idx}-${digit}`} style={styles.otpDigitBox}>
+                    <Text style={styles.otpDigitText}>{digit}</Text>
+                  </View>
+                ))}
+            </View>
+
+            <Text style={styles.otpMessage}>
+              Share this OTP with your driver to start your trip.
+            </Text>
+
+            {booking.startOtpExpiresAt ? (
+              <Text style={styles.otpExpiry}>
+                Valid until {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </Text>
+            ) : null}
+          </View>
+        ) : isPassenger && isAccepted && (otpLoading || (!isOtpExpired && otpError)) ? (
+          <View style={styles.otpMissingBox}>
+            {otpLoading ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
+              </View>
+            ) : (
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
+                <Text style={styles.otpMissingText}>{otpError}</Text>
+              </View>
+            )}
+          </View>
+        ) : null}
 
         {/* FARE BREAKDOWN */}
         <View style={styles.fareBreakdown}>
@@ -121,8 +311,10 @@ const styles = StyleSheet.create({
   },
   invoiceHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: 8
   },
   brandRow: {
     flexDirection: "row",
@@ -208,6 +400,95 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     textTransform: "capitalize"
+  },
+  otpSection: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    padding: 14,
+    gap: 10
+  },
+  otpHeaderRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8
+  },
+  otpTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  otpSectionLabel: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.6
+  },
+  copyOtpBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5
+  },
+  copyOtpText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: "700"
+  },
+  otpDigitsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 6
+  },
+  otpDigitBox: {
+    flex: 1,
+    minWidth: 38,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  otpDigitText: {
+    color: colors.primary,
+    fontSize: 22,
+    fontWeight: "800"
+  },
+  otpMessage: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
+  },
+  otpExpiry: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  otpMissingBox: {
+    backgroundColor: colors.warningBg || "#FEF3C7",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.warningBorder || "#F59E0B",
+    padding: 12
+  },
+  otpMissingText: {
+    flex: 1,
+    color: colors.warningText || "#92400E",
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17
   },
   fareBreakdown: {
     gap: 6

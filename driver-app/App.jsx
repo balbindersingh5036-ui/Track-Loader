@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -86,6 +86,29 @@ const vehicleDocumentStatusLabel = (status) => ({
   approved: 'Verified',
   rejected: 'Rejected'
 }[status] || 'Upload Required');
+
+const isPassengerTripBooking = (booking) =>
+  Boolean(
+    booking &&
+      (['EV_PASSENGER', 'TAXI'].includes(booking.serviceCategory) ||
+        [
+          'sedan',
+          'hatchback',
+          'suv',
+          'electric-rickshaw',
+          'electric-passenger-three-wheeler',
+          'other-electric-passenger'
+        ].includes(booking.vehicleType))
+  );
+
+const formatElapsedDuration = (totalSeconds) => {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+};
 
 function ActionButton({ label, onPress, secondary = false, disabled = false, danger = false, style, textStyle }) {
   const bgColor = danger ? colors.danger : (secondary ? colors.surface : colors.accent);
@@ -299,6 +322,21 @@ export default function App() {
   const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
   const [driverRatingsData, setDriverRatingsData] = useState(null);
   const [ratingsLoading, setRatingsLoading] = useState(false);
+  const [otpModalBooking, setOtpModalBooking] = useState(null);
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [otpError, setOtpError] = useState('');
+  const [tripNowMs, setTripNowMs] = useState(Date.now());
+  const otpInputRefs = useRef([]);
+
+  useEffect(() => {
+    const activeStartedTrip = trips.find((t) => t.bookingStatus === 'in-progress' && t.startedAt);
+    if (!activeStartedTrip) return;
+    setTripNowMs(Date.now());
+    const interval = setInterval(() => {
+      setTripNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [trips]);
 
   const fetchRatings = useCallback(async () => {
     setRatingsLoading(true);
@@ -511,7 +549,13 @@ export default function App() {
   }, [activeTab, trips]);
 
   const runAction = async (action, booking, actionData = {}) => {
-    if (actionLoadingId) return;
+    if (actionLoadingId) return false;
+    if (action === 'start' && isPassengerTripBooking(booking) && !actionData?.otp) {
+      setOtpError('');
+      setOtpDigits(['', '', '', '', '', '']);
+      setOtpModalBooking(booking);
+      return false;
+    }
     setError('');
     setNotice('');
     setActionLoadingId(booking._id);
@@ -519,7 +563,9 @@ export default function App() {
       const id = booking._id;
       if (action === 'accept') await bookingService.acceptBooking(id);
       if (action === 'reject') await bookingService.rejectBooking(id, 'Driver declined the request.');
-      if (action === 'start') await bookingService.startTrip(id);
+      if (action === 'start') {
+        await bookingService.startTrip(id, actionData?.otp ? { otp: actionData.otp } : undefined);
+      }
       if (action === 'complete') await bookingService.completeTrip(id, actionData);
       if (['pickup_arrived', 'loaded', 'destination_arrived', 'unloaded'].includes(action)) {
         await bookingService.updateTripStage(id, action);
@@ -541,6 +587,61 @@ export default function App() {
     } catch (actionError) {
       setError(messageFor(actionError));
       return false;
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleOtpDigitChange = (index, rawText) => {
+    const digitsOnly = String(rawText || '').replace(/\D/g, '');
+    if (otpError) setOtpError('');
+
+    if (digitsOnly.length > 1) {
+      const pasted = digitsOnly.slice(0, 6).split('');
+      const next = ['', '', '', '', '', ''];
+      for (let i = 0; i < pasted.length; i += 1) {
+        next[i] = pasted[i];
+      }
+      setOtpDigits(next);
+      const focusIdx = Math.min(pasted.length, 5);
+      otpInputRefs.current[focusIdx]?.focus?.();
+      return;
+    }
+
+    const next = [...otpDigits];
+    next[index] = digitsOnly;
+    setOtpDigits(next);
+    if (digitsOnly && index < 5) {
+      otpInputRefs.current[index + 1]?.focus?.();
+    }
+  };
+
+  const handleOtpKeyPress = (index, key) => {
+    if (key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus?.();
+    }
+  };
+
+  const handleVerifyStartOtp = async () => {
+    if (!otpModalBooking || actionLoadingId) return;
+    const code = otpDigits.join('');
+    if (!/^\d{6}$/.test(code)) {
+      setOtpError('Please enter the 6-digit OTP shared by the customer.');
+      return;
+    }
+    setOtpError('');
+    setError('');
+    setNotice('');
+    setActionLoadingId(otpModalBooking._id);
+    try {
+      await bookingService.startTrip(otpModalBooking._id, { otp: code });
+      setOtpModalBooking(null);
+      setSelectedTripDetails(null);
+      setOtpDigits(['', '', '', '', '', '']);
+      setNotice('OTP verified. Trip started.');
+      setRefreshKey((key) => key + 1);
+    } catch (verifyError) {
+      setOtpError(messageFor(verifyError));
     } finally {
       setActionLoadingId(null);
     }
@@ -1196,20 +1297,38 @@ export default function App() {
                         <Text style={{ color: colors.teal, fontWeight: '800', fontSize: 14 }}>#{activeTrip.bookingId}</Text>
                         <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 16 }}>₹{activeTrip.finalFare || activeTrip.estimatedFare || 0}</Text>
                       </View>
-                      <View style={{
-                        backgroundColor: isInProgress ? 'rgba(255, 122, 0, 0.15)' : 'rgba(20, 184, 166, 0.15)',
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 6
-                      }}>
-                        <Text style={{
-                          color: isInProgress ? colors.accent : colors.teal,
-                          fontSize: 10,
-                          fontWeight: '800',
-                          textTransform: 'uppercase'
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        {isInProgress && activeTrip.startedAt ? (
+                          <View style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            backgroundColor: 'rgba(20, 184, 166, 0.14)',
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 6
+                          }}>
+                            <Ionicons name="time-outline" size={11} color={colors.teal} />
+                            <Text style={{ color: colors.teal, fontSize: 10, fontWeight: '800' }}>
+                              {formatElapsedDuration((tripNowMs - new Date(activeTrip.startedAt).getTime()) / 1000)}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <View style={{
+                          backgroundColor: isInProgress ? 'rgba(255, 122, 0, 0.15)' : 'rgba(20, 184, 166, 0.15)',
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 6
                         }}>
-                          {isInProgress ? 'EN ROUTE' : 'ACCEPTED'}
-                        </Text>
+                          <Text style={{
+                            color: isInProgress ? colors.accent : colors.teal,
+                            fontSize: 10,
+                            fontWeight: '800',
+                            textTransform: 'uppercase'
+                          }}>
+                            {isInProgress ? 'EN ROUTE' : 'ACCEPTED'}
+                          </Text>
+                        </View>
                       </View>
                     </View>
 
@@ -2340,8 +2459,8 @@ export default function App() {
                       label="Start Trip"
                       disabled={Boolean(actionLoadingId)}
                       onPress={async () => {
-                        await runAction('start', selectedTripDetails);
-                        setSelectedTripDetails(null);
+                        const started = await runAction('start', selectedTripDetails);
+                        if (started) setSelectedTripDetails(null);
                       }}
                       style={{ backgroundColor: colors.teal, borderColor: colors.teal }}
                       textStyle={{ color: '#000' }}
@@ -2466,6 +2585,144 @@ export default function App() {
                 </View>
               </ScrollView>
             )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* START TRIP OTP VERIFICATION MODAL (EV PASSENGER & TAXI) */}
+      <Modal
+        visible={Boolean(otpModalBooking)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!actionLoadingId) setOtpModalBooking(null);
+        }}
+      >
+        <Pressable
+          onPress={() => {
+            if (!actionLoadingId) setOtpModalBooking(null);
+          }}
+          style={{
+            flex: 1,
+            backgroundColor: '#000B',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 16
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              width: '90%',
+              maxWidth: 360,
+              alignSelf: 'center',
+              boxSizing: 'border-box',
+              overflow: 'hidden',
+              backgroundColor: colors.card,
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 18,
+              gap: 14
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: '100%', minWidth: 0, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, maxWidth: '100%' }}>
+                <View style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  backgroundColor: 'rgba(8, 169, 245, 0.15)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Ionicons name="key-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>Enter Start Trip OTP</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>
+                    Ask the customer for the 6-digit OTP to start #{otpModalBooking?.bookingId}
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                disabled={Boolean(actionLoadingId)}
+                onPress={() => setOtpModalBooking(null)}
+                hitSlop={10}
+                style={{ flexShrink: 0 }}
+              >
+                <Ionicons name="close" size={22} color={colors.muted} />
+              </Pressable>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+              {otpDigits.map((digit, index) => (
+                <TextInput
+                  key={index}
+                  ref={(el) => {
+                    otpInputRefs.current[index] = el;
+                  }}
+                  value={digit}
+                  onChangeText={(text) => handleOtpDigitChange(index, text)}
+                  onKeyPress={({ nativeEvent }) => handleOtpKeyPress(index, nativeEvent.key)}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  selectTextOnFocus
+                  editable={!actionLoadingId}
+                  accessibilityLabel={`OTP digit ${index + 1}`}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    width: 0,
+                    maxWidth: 48,
+                    height: 48,
+                    paddingHorizontal: 0,
+                    boxSizing: 'border-box',
+                    borderRadius: 10,
+                    borderWidth: 1.5,
+                    borderColor: otpError ? colors.danger : digit ? colors.primary : colors.border,
+                    backgroundColor: colors.surface,
+                    color: colors.ink,
+                    fontSize: 20,
+                    fontWeight: '800',
+                    textAlign: 'center'
+                  }}
+                />
+              ))}
+            </View>
+
+            {otpError ? (
+              <View style={{
+                width: '100%',
+                maxWidth: '100%',
+                minWidth: 0,
+                backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                borderColor: colors.danger,
+                borderWidth: 1,
+                borderRadius: 10,
+                padding: 10
+              }}>
+                <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>{otpError}</Text>
+              </View>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+              <ActionButton
+                label="Cancel"
+                secondary
+                disabled={Boolean(actionLoadingId)}
+                onPress={() => setOtpModalBooking(null)}
+                style={{ flex: 1, minWidth: 100 }}
+              />
+              <ActionButton
+                label={actionLoadingId === otpModalBooking?._id ? 'Verifying…' : 'Verify OTP'}
+                disabled={Boolean(actionLoadingId) || otpDigits.join('').length !== 6}
+                onPress={handleVerifyStartOtp}
+                style={{ flex: 2, minWidth: 140, backgroundColor: colors.teal, borderColor: colors.teal }}
+                textStyle={{ color: '#000' }}
+              />
+            </View>
           </Pressable>
         </Pressable>
       </Modal>

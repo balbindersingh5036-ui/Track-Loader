@@ -122,11 +122,16 @@ export default function VehicleSelectionScreen({ route, navigation }) {
 
   // Load available vehicles matching filters
   useEffect(() => {
+    let isCurrent = true;
+    setLoading(true);
+    setError("");
+
     let vehicleTypeParam = route.params?.vehicleType;
     if (vehicleTypeParam === "all") vehicleTypeParam = undefined;
 
-    const activeCat = serviceCategory && serviceCategory !== "all"
-      ? canonicalizeServiceCategory(serviceCategory)
+    const rawCat = categoryFilter && categoryFilter !== "all" ? categoryFilter : serviceCategory;
+    const activeCat = rawCat && rawCat !== "all"
+      ? canonicalizeServiceCategory(rawCat)
       : null;
 
     if (vehicleTypeParam && activeCat) {
@@ -146,10 +151,22 @@ export default function VehicleSelectionScreen({ route, navigation }) {
 
     vehicleService
       .getVehicles(queryParams)
-      .then(setVehicles)
-      .catch((requestError) => setError(getErrorMessage(requestError)))
-      .finally(() => setLoading(false));
-  }, [route.params?.vehicleType, serviceCategory]);
+      .then((list) => {
+        if (!isCurrent) return;
+        setVehicles(Array.isArray(list) ? list : []);
+      })
+      .catch((requestError) => {
+        if (!isCurrent) return;
+        setError(getErrorMessage(requestError));
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [route.params?.vehicleType, serviceCategory, categoryFilter, route.params?.pickup?.address, route.params?.drop?.address]);
 
   // Load authoritative backend fare quotations using actual ORS road distance
   useEffect(() => {

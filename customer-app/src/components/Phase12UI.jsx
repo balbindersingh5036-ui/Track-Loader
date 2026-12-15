@@ -550,12 +550,15 @@ export const styles = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderWidth: 1
+    borderWidth: 1,
+    maxWidth: "100%",
+    flexShrink: 1
   },
   statusText: {
     fontSize: 11,
     fontWeight: "800",
-    letterSpacing: 0.5
+    letterSpacing: 0.5,
+    flexShrink: 1
   },
   statusSuccess: {
     backgroundColor: colors.successBg,

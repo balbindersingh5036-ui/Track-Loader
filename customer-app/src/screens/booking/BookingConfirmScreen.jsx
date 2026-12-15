@@ -1,5 +1,14 @@
-import React, { useState } from "react";
-import { Text, View, StyleSheet, Pressable } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View
+} from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import configService from "../../services/configService";
 import bookingService from "../../services/bookingService";
@@ -18,10 +27,128 @@ import {
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
 
+function AnimatedConfirmButton({ title, loading, disabled, onPress }) {
+  const [buttonWidth, setButtonWidth] = useState(320);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const shimmerAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const isDisabled = Boolean(disabled || loading);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(Boolean(enabled));
+      })
+      .catch(() => {});
+
+    const subscription = AccessibilityInfo.addEventListener?.("reduceMotionChanged", (enabled) => {
+      setReduceMotion(Boolean(enabled));
+    });
+
+    return () => {
+      mounted = false;
+      subscription?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isDisabled || reduceMotion) {
+      shimmerAnim.stopAnimation();
+      shimmerAnim.setValue(0);
+      return;
+    }
+
+    shimmerAnim.setValue(0);
+    const loop = Animated.loop(
+      Animated.timing(shimmerAnim, {
+        toValue: 1,
+        duration: 2200,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isDisabled, reduceMotion, shimmerAnim]);
+
+  const handlePressIn = () => {
+    if (isDisabled || reduceMotion) return;
+    Animated.spring(scaleAnim, {
+      toValue: 0.975,
+      useNativeDriver: true,
+      speed: 28,
+      bounciness: 4
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    if (reduceMotion) return;
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 24,
+      bounciness: 4
+    }).start();
+  };
+
+  const shimmerWidth = Math.max(72, Math.round(buttonWidth * 0.28));
+  const translateX = shimmerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-shimmerWidth, buttonWidth + shimmerWidth]
+  });
+
+  return (
+    <Animated.View style={{ marginTop: 8, transform: [{ scale: scaleAnim }] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
+        disabled={isDisabled}
+        onPress={() => {
+          if (!isDisabled && onPress) onPress();
+        }}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onLayout={(e) => {
+          const w = e.nativeEvent?.layout?.width;
+          if (w && w > 0) setButtonWidth(w);
+        }}
+        style={({ pressed }) => [
+          styles.confirmButton,
+          isDisabled && styles.confirmButtonDisabled,
+          pressed && !isDisabled && styles.confirmButtonPressed
+        ]}
+      >
+        {!isDisabled && !reduceMotion ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.confirmShimmer,
+              {
+                width: shimmerWidth,
+                transform: [{ translateX }, { skewX: "-18deg" }]
+              }
+            ]}
+          />
+        ) : null}
+
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.white} style={styles.confirmButtonContent} />
+        ) : (
+          <View style={styles.confirmButtonContent}>
+            <Ionicons name="checkmark-circle" size={18} color={colors.white} />
+            <Text style={styles.confirmButtonText}>{title}</Text>
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export default function BookingConfirmScreen({ route, navigation }) {
   const details = route.params || {};
   const bookingMode = details.bookingMode || "instant";
-  const [paymentMethod, setPaymentMethod] = useState("COD");
+  const paymentMethod = "COD";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fareEstimate, setFareEstimate] = useState(null);
@@ -125,7 +252,7 @@ export default function BookingConfirmScreen({ route, navigation }) {
         vehicleType: details.vehicleType,
         serviceCategory: canonicalizeServiceCategory(details.serviceCategory),
         bookingMode,
-        paymentMethod,
+        paymentMethod: "COD",
         vehicleModel: resolvedVehicleModel
       };
       if (details.vehicleId) payload.vehicle = details.vehicleId;
@@ -393,15 +520,14 @@ export default function BookingConfirmScreen({ route, navigation }) {
           <Pressable
             style={[
               styles.paymentOptionCard,
-              paymentMethod === "COD" && styles.paymentOptionCardActive
+              styles.paymentOptionCardActive
             ]}
-            onPress={() => setPaymentMethod("COD")}
             accessibilityRole="radio"
-            accessibilityState={{ selected: paymentMethod === "COD" }}
+            accessibilityState={{ selected: true }}
           >
             <View style={styles.paymentRadioRow}>
-              <View style={[styles.radioDot, paymentMethod === "COD" && styles.radioDotActive]}>
-                {paymentMethod === "COD" ? <View style={styles.radioDotInner} /> : null}
+              <View style={[styles.radioDot, styles.radioDotActive]}>
+                <View style={styles.radioDotInner} />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -414,36 +540,7 @@ export default function BookingConfirmScreen({ route, navigation }) {
                   Pay the driver in cash according to the booking payment terms.
                 </Text>
               </View>
-              <MaterialCommunityIcons name="cash-multiple" size={24} color={paymentMethod === "COD" ? colors.primary : colors.textMuted} />
-            </View>
-          </Pressable>
-
-          {/* ONLINE OPTION */}
-          <Pressable
-            style={[
-              styles.paymentOptionCard,
-              paymentMethod === "ONLINE" && styles.paymentOptionCardActive
-            ]}
-            onPress={() => setPaymentMethod("ONLINE")}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: paymentMethod === "ONLINE" }}
-          >
-            <View style={styles.paymentRadioRow}>
-              <View style={[styles.radioDot, paymentMethod === "ONLINE" && styles.radioDotActive]}>
-                {paymentMethod === "ONLINE" ? <View style={styles.radioDotInner} /> : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Text style={styles.paymentOptionTitle}>Pay Online (Razorpay)</Text>
-                  <View style={styles.badgeInfo}>
-                    <Text style={styles.badgeInfoText}>Digital</Text>
-                  </View>
-                </View>
-                <Text style={styles.paymentOptionDesc}>
-                  Pay securely with UPI, Credit/Debit Card, or Net Banking.
-                </Text>
-              </View>
-              <Ionicons name="card-outline" size={22} color={paymentMethod === "ONLINE" ? colors.primary : colors.textMuted} />
+              <MaterialCommunityIcons name="cash-multiple" size={24} color={colors.primary} />
             </View>
           </Pressable>
         </View>
@@ -451,7 +548,7 @@ export default function BookingConfirmScreen({ route, navigation }) {
         <View style={styles.selectedPaymentNotice}>
           <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
           <Text style={styles.selectedPaymentNoticeText}>
-            Selected: <Text style={{ fontWeight: "700" }}>{paymentMethod === "COD" ? "Cash on Delivery (COD)" : "Pay Online (Razorpay)"}</Text> · {paymentMethod === "COD" ? "Pay the driver in cash according to the booking payment terms." : "Secure digital payment."}
+            Selected: <Text style={{ fontWeight: "700" }}>Cash on Delivery (COD)</Text> · Pay the driver in cash according to the booking payment terms.
           </Text>
         </View>
       </Card>
@@ -465,19 +562,54 @@ export default function BookingConfirmScreen({ route, navigation }) {
 
       <Notice message={error} />
 
-      <Button
+      <AnimatedConfirmButton
         title="Confirm & Submit Request"
-        icon={<Ionicons name="checkmark-circle" size={18} color={colors.white} />}
         loading={busy}
         disabled={busy || distanceKm <= 0}
         onPress={submit}
-        style={{ marginTop: 8 }}
       />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  confirmButton: {
+    position: "relative",
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 50,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    backgroundColor: colors.primary
+  },
+  confirmButtonDisabled: {
+    opacity: 0.55
+  },
+  confirmButtonPressed: {
+    opacity: 0.92
+  },
+  confirmShimmer: {
+    position: "absolute",
+    top: -12,
+    bottom: -12,
+    left: 0,
+    backgroundColor: "rgba(255, 255, 255, 0.24)",
+    zIndex: 1
+  },
+  confirmButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    zIndex: 2
+  },
+  confirmButtonText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: "700",
+    letterSpacing: 0.2
+  },
   cardHeaderRow: {
     flexDirection: "row",
     alignItems: "center",

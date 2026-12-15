@@ -451,8 +451,10 @@ export const getVehicles = async (req, res) => {
       .lean();
     const approvedCategoryVehicles = vehicles.filter((vehicle) => {
       const category = vehicle.serviceCategory || SERVICE_CATEGORIES.TRUCK;
+      const vehicleIsPassenger = isPassengerCategory(vehicle);
       if (
         category !== SERVICE_CATEGORIES.TRUCK &&
+        !vehicleIsPassenger &&
         pickupAddress !== undefined &&
         dropAddress !== undefined &&
         !vehicleServesRoute(vehicle, pickupAddress, dropAddress)
