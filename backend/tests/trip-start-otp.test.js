@@ -5,7 +5,7 @@ import Booking from "../src/models/Booking.js";
 import Driver from "../src/models/Driver.js";
 import Vehicle from "../src/models/Vehicle.js";
 import Notification from "../src/models/Notification.js";
-import { acceptBooking, getBookingById, startTrip } from "../src/controllers/bookingController.js";
+import { acceptBooking, generateBookingStartOtp, getBookingById, startTrip } from "../src/controllers/bookingController.js";
 import {
   encryptCustomerStartOtp,
   generateStartOtpCode,
@@ -397,5 +397,169 @@ test("startTrip preserves Goods Transport loadedAt requirement and starts withou
     Booking.findOne = origBookingFindOne;
     Booking.findOneAndUpdate = origBookingUpdate;
     Notification.create = origNotificationCreate;
+  }
+});
+
+test("generateBookingStartOtp enforces ownership, role, status, rate limits, regeneration, and supports all 3 categories", async () => {
+  const origBookingFindById = Booking.findById;
+  const origBookingUpdate = Booking.findOneAndUpdate;
+
+  const ownerId = new mongoose.Types.ObjectId();
+  const otherCustomerId = new mongoose.Types.ObjectId();
+  const bookingId = new mongoose.Types.ObjectId();
+
+  try {
+    // 1. Driver / non-customer role rejected
+    let res = mockRes();
+    await generateBookingStartOtp(
+      { params: { id: String(bookingId) }, user: { _id: ownerId, role: "driver" } },
+      res
+    );
+    assert.equal(res.statusCode, 403);
+
+    // 2. Non-owner customer rejected
+    Booking.findById = () =>
+      makeSelectChain({
+        _id: bookingId,
+        customer: ownerId,
+        bookingStatus: "accepted",
+        serviceCategory: "TAXI",
+        vehicleType: "sedan"
+      });
+    res = mockRes();
+    await generateBookingStartOtp(
+      { params: { id: String(bookingId) }, user: { _id: otherCustomerId, role: "customer" } },
+      res
+    );
+    assert.equal(res.statusCode, 403);
+
+    // 3. Cancelled / started / completed / pending rejected with 409
+    for (const badState of [
+      { bookingStatus: "pending" },
+      { bookingStatus: "in-progress", startedAt: new Date() },
+      { bookingStatus: "completed", completedAt: new Date() },
+      { bookingStatus: "cancelled", cancelledAt: new Date() }
+    ]) {
+      Booking.findById = () =>
+        makeSelectChain({
+          _id: bookingId,
+          customer: ownerId,
+          serviceCategory: "TAXI",
+          vehicleType: "sedan",
+          ...badState
+        });
+      res = mockRes();
+      await generateBookingStartOtp(
+        { params: { id: String(bookingId) }, user: { _id: ownerId, role: "customer" } },
+        res
+      );
+      assert.equal(res.statusCode, 409);
+    }
+
+    // 4. Rate-limit cooldown (within 30s) -> 429
+    Booking.findById = () =>
+      makeSelectChain({
+        _id: bookingId,
+        customer: ownerId,
+        bookingStatus: "accepted",
+        serviceCategory: "TAXI",
+        vehicleType: "sedan",
+        startOtpLastGeneratedAt: new Date(Date.now() - 5000),
+        startOtpGenerateCount: 1
+      });
+    res = mockRes();
+    await generateBookingStartOtp(
+      { params: { id: String(bookingId) }, user: { _id: ownerId, role: "customer" } },
+      res
+    );
+    assert.equal(res.statusCode, 429);
+
+    // 5. Legacy accepted BOOKING-0035 style recovery across EV_PASSENGER, TAXI, GOODS_TRANSPORT
+    for (const [serviceCategory, vehicleType] of [
+      ["EV_PASSENGER", "electric-rickshaw"],
+      ["TAXI", "sedan"],
+      ["GOODS_TRANSPORT", "mini-truck"]
+    ]) {
+      let capturedSet = null;
+      Booking.findById = () =>
+        makeSelectChain({
+          _id: bookingId,
+          bookingId: "BOOKING-0035",
+          customer: ownerId,
+          bookingStatus: "accepted",
+          serviceCategory,
+          vehicleType,
+          startedAt: null,
+          completedAt: null,
+          cancelledAt: null,
+          startOtpHash: null,
+          startOtpEncrypted: null,
+          startOtpExpiresAt: null,
+          startOtpGenerateCount: 0
+        });
+      Booking.findOneAndUpdate = async (_filter, update) => {
+        capturedSet = update.$set;
+        return {
+          _id: bookingId,
+          bookingId: "BOOKING-0035",
+          customer: ownerId,
+          bookingStatus: "accepted",
+          serviceCategory,
+          vehicleType,
+          ...update.$set
+        };
+      };
+
+      res = mockRes();
+      await generateBookingStartOtp(
+        { params: { id: String(bookingId) }, user: { _id: ownerId, role: "customer" } },
+        res
+      );
+      assert.equal(res.statusCode, 200);
+      assert.match(res.body.data.startOtp, /^\d{6}$/);
+      assert.ok(res.body.data.startOtpExpiresAt instanceof Date);
+      assert.equal(verifyStartOtpHash(res.body.data.startOtp, capturedSet.startOtpHash, bookingId), true);
+      assert.equal(res.body.data.booking.startOtpHash, undefined);
+      assert.equal(res.body.data.booking.startOtpEncrypted, undefined);
+    }
+
+    // 6. Regeneration invalidates previous OTP
+    const oldOtp = "112233";
+    let newHash = null;
+    Booking.findById = () =>
+      makeSelectChain({
+        _id: bookingId,
+        customer: ownerId,
+        bookingStatus: "accepted",
+        serviceCategory: "TAXI",
+        vehicleType: "sedan",
+        startOtpHash: hashStartOtp(oldOtp, bookingId),
+        startOtpLastGeneratedAt: new Date(Date.now() - 60 * 1000),
+        startOtpGenerateCount: 1
+      });
+    Booking.findOneAndUpdate = async (_f, update) => {
+      newHash = update.$set.startOtpHash;
+      return {
+        _id: bookingId,
+        customer: ownerId,
+        bookingStatus: "accepted",
+        serviceCategory: "TAXI",
+        vehicleType: "sedan",
+        ...update.$set
+      };
+    };
+    res = mockRes();
+    await generateBookingStartOtp(
+      { params: { id: String(bookingId) }, user: { _id: ownerId, role: "customer" } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(verifyStartOtpHash(res.body.data.startOtp, newHash, bookingId), true);
+    if (res.body.data.startOtp !== oldOtp) {
+      assert.equal(verifyStartOtpHash(oldOtp, newHash, bookingId), false);
+    }
+  } finally {
+    Booking.findById = origBookingFindById;
+    Booking.findOneAndUpdate = origBookingUpdate;
   }
 });

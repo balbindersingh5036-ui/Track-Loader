@@ -539,6 +539,18 @@ const bookingSchema = new mongoose.Schema(
       select: false
     },
 
+    startOtpLastGeneratedAt: {
+      type: Date,
+      default: null,
+      select: false
+    },
+
+    startOtpGenerateCount: {
+      type: Number,
+      default: 0,
+      select: false
+    },
+
     completedAt: {
       type: Date,
       default: null

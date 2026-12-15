@@ -10,12 +10,15 @@ test("BookingReceiptScreen displays TRIP START OTP only for accepted non-expired
   const source = fs.readFileSync(receiptPath, "utf8");
   const serviceSource = fs.readFileSync(bookingServicePath, "utf8");
   assert.match(serviceSource, /async getBooking\(id\)/);
+  assert.match(serviceSource, /async generateStartOtp\(id\)/);
   assert.match(source, /TRIP START OTP/);
+  assert.match(source, /Generate Start OTP/);
   assert.match(source, /Share this OTP with your driver to start your trip\./);
   assert.match(source, /Copy OTP/);
   assert.match(source, /Valid until/);
-  assert.match(source, /const showStartOtp = Boolean\(isPassenger && isAccepted && booking\?\.startOtp && !isOtpExpired\)/);
+  assert.match(source, /const showStartOtp = Boolean\(isAccepted && booking\?\.startOtp && !isOtpExpired\)/);
   assert.match(source, /bookingService\s*\.\s*getBooking\(bookingId\)/);
+  assert.match(source, /bookingService\s*\.\s*generateStartOtp\(targetId\)/);
   assert.doesNotMatch(source, /getBookingById/);
   assert.doesNotMatch(source, /AsyncStorage|localStorage/);
 

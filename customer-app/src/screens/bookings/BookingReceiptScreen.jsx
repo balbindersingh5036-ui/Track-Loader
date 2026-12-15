@@ -11,11 +11,11 @@ export default function BookingReceiptScreen({ route, navigation }) {
   const bookingId = initialBooking?._id || route.params?.bookingId;
   const [booking, setBooking] = useState(initialBooking);
   const [otpLoading, setOtpLoading] = useState(false);
+  const [generatingOtp, setGeneratingOtp] = useState(false);
   const [otpError, setOtpError] = useState("");
   const [copied, setCopied] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
 
-  const isPassenger = isPassengerCategory(booking);
   const isAccepted = booking?.bookingStatus === "accepted";
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function BookingReceiptScreen({ route, navigation }) {
   }, [route.params?.booking]);
 
   useEffect(() => {
-    if (!bookingId || !isPassenger || !isAccepted || initialBooking?.startOtp) return;
+    if (!bookingId || !isAccepted || initialBooking?.startOtp) return;
     if (typeof bookingService?.getBooking !== "function") return;
     let active = true;
     setOtpLoading(true);
@@ -36,7 +36,7 @@ export default function BookingReceiptScreen({ route, navigation }) {
         if (fresh) {
           setBooking(fresh);
           if (!fresh.startOtp) {
-            setOtpError("Trip Start OTP was not generated for this booking yet. Please confirm the backend has OTP verification enabled.");
+            setOtpError("Trip Start OTP was not generated for this booking yet.");
           }
         }
       })
@@ -51,11 +51,35 @@ export default function BookingReceiptScreen({ route, navigation }) {
     return () => {
       active = false;
     };
-  }, [bookingId, initialBooking?.startOtp, isPassenger, isAccepted]);
+  }, [bookingId, initialBooking?.startOtp, isAccepted]);
 
   const expiresAtMs = booking?.startOtpExpiresAt ? new Date(booking.startOtpExpiresAt).getTime() : null;
   const isOtpExpired = Boolean(expiresAtMs && Number.isFinite(expiresAtMs) && expiresAtMs <= nowMs);
-  const showStartOtp = Boolean(isPassenger && isAccepted && booking?.startOtp && !isOtpExpired);
+  const showStartOtp = Boolean(isAccepted && booking?.startOtp && !isOtpExpired);
+
+  const handleGenerateStartOtp = async () => {
+    const targetId = booking?._id || bookingId;
+    if (!targetId || generatingOtp) return;
+    setGeneratingOtp(true);
+    setOtpError("");
+    try {
+      const result = await bookingService.generateStartOtp(targetId);
+      if (result?.booking) {
+        setBooking(result.booking);
+      } else if (result?.startOtp) {
+        setBooking((prev) => ({
+          ...prev,
+          startOtp: result.startOtp,
+          startOtpExpiresAt: result.startOtpExpiresAt
+        }));
+      }
+      setNowMs(Date.now());
+    } catch (err) {
+      setOtpError(err?.response?.data?.message || "Failed to generate Start OTP. Please try again.");
+    } finally {
+      setGeneratingOtp(false);
+    }
+  };
 
   useEffect(() => {
     if (!showStartOtp || !expiresAtMs) return;
@@ -202,7 +226,7 @@ export default function BookingReceiptScreen({ route, navigation }) {
               </Text>
             ) : null}
           </View>
-        ) : isPassenger && isAccepted && (otpLoading || (!isOtpExpired && otpError)) ? (
+        ) : isAccepted ? (
           <View style={styles.otpMissingBox}>
             {otpLoading ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -210,9 +234,20 @@ export default function BookingReceiptScreen({ route, navigation }) {
                 <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
               </View>
             ) : (
-              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
-                <Text style={styles.otpMissingText}>{otpError}</Text>
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                  <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
+                  <Text style={styles.otpMissingText}>
+                    {otpError || (isOtpExpired ? "Your Trip Start OTP has expired." : "No active Trip Start OTP found for this booking.")}
+                  </Text>
+                </View>
+                <Button
+                  title="Generate Start OTP"
+                  loading={generatingOtp}
+                  disabled={generatingOtp}
+                  icon={<Ionicons name="refresh-outline" size={16} color={colors.white} />}
+                  onPress={handleGenerateStartOtp}
+                />
               </View>
             )}
           </View>
@@ -260,7 +295,7 @@ export default function BookingReceiptScreen({ route, navigation }) {
               </Text>
             ) : null}
           </View>
-        ) : isPassenger && isAccepted && (otpLoading || (!isOtpExpired && otpError)) ? (
+        ) : isAccepted ? (
           <View style={styles.otpMissingBox}>
             {otpLoading ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -268,9 +303,20 @@ export default function BookingReceiptScreen({ route, navigation }) {
                 <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
               </View>
             ) : (
-              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
-                <Text style={styles.otpMissingText}>{otpError}</Text>
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                  <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
+                  <Text style={styles.otpMissingText}>
+                    {otpError || (isOtpExpired ? "Your Trip Start OTP has expired." : "No active Trip Start OTP found for this booking.")}
+                  </Text>
+                </View>
+                <Button
+                  title="Generate Start OTP"
+                  loading={generatingOtp}
+                  disabled={generatingOtp}
+                  icon={<Ionicons name="refresh-outline" size={16} color={colors.white} />}
+                  onPress={handleGenerateStartOtp}
+                />
               </View>
             )}
           </View>

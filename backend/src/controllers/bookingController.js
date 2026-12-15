@@ -40,6 +40,8 @@ import {
   hashStartOtp,
   START_OTP_LOCK_MS,
   START_OTP_MAX_ATTEMPTS,
+  START_OTP_MAX_GENERATIONS,
+  START_OTP_REGENERATE_COOLDOWN_MS,
   START_OTP_TTL_MS,
   verifyStartOtpHash
 } from "../utils/tripStartOtp.js";
@@ -678,6 +680,8 @@ const stripStartOtpFields = (bookingDoc) => {
   delete plain.startOtpLockedUntil;
   delete plain.startOtpUsedAt;
   delete plain.startOtpExpiresAt;
+  delete plain.startOtpLastGeneratedAt;
+  delete plain.startOtpGenerateCount;
   delete plain.startOtp;
   return plain;
 };
@@ -717,7 +721,6 @@ export const getBookingById = async (req, res) => {
 
     if (
       req.user.role === "customer" &&
-      isPassengerTripBooking(booking) &&
       booking.bookingStatus === "accepted" &&
       !booking.startOtpUsedAt &&
       booking.startOtpExpiresAt &&
@@ -733,6 +736,114 @@ export const getBookingById = async (req, res) => {
     return successResponse(res, { booking: sanitizedBooking }, "Booking fetched");
   } catch (error) {
     return errorResponse(res, "Failed to fetch booking", 500);
+  }
+};
+
+export const generateBookingStartOtp = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse(res, "Invalid booking ID", 400);
+    }
+    if (req.user?.role !== "customer") {
+      return errorResponse(res, "Access denied", 403);
+    }
+
+    const bookingQuery = Booking.findById(id);
+    const booking = bookingQuery?.select
+      ? await bookingQuery.select(
+          "+startOtpHash +startOtpEncrypted +startOtpExpiresAt +startOtpUsedAt +startOtpAttempts +startOtpLockedUntil +startOtpLastGeneratedAt +startOtpGenerateCount"
+        )
+      : await bookingQuery;
+
+    if (!booking) return errorResponse(res, "Booking not found", 404);
+    if (String(booking.customer?._id || booking.customer) !== String(req.user._id)) {
+      return errorResponse(res, "Access denied", 403);
+    }
+
+    if (
+      booking.bookingStatus !== "accepted" ||
+      booking.startedAt ||
+      booking.completedAt ||
+      booking.cancelledAt
+    ) {
+      return errorResponse(
+        res,
+        "Start OTP can only be generated for accepted bookings that have not started, completed, or been cancelled",
+        409
+      );
+    }
+
+    const canonicalCategory = canonicalizeServiceCategory(
+      booking.serviceCategory || getServiceCategoryForVehicleType(booking.vehicleType)
+    );
+    if (
+      ![
+        SERVICE_CATEGORIES.EV_PASSENGER,
+        SERVICE_CATEGORIES.TAXI,
+        SERVICE_CATEGORIES.GOODS_TRANSPORT
+      ].includes(canonicalCategory)
+    ) {
+      return errorResponse(res, "Unsupported service category for Start OTP", 400);
+    }
+
+    const now = new Date();
+    if (booking.startOtpLockedUntil && new Date(booking.startOtpLockedUntil) > now) {
+      return errorResponse(res, "Too many incorrect OTP attempts. Please try again later.", 429);
+    }
+    if (
+      booking.startOtpLastGeneratedAt &&
+      now.getTime() - new Date(booking.startOtpLastGeneratedAt).getTime() < START_OTP_REGENERATE_COOLDOWN_MS
+    ) {
+      return errorResponse(res, "Please wait 30 seconds before generating a new Start OTP.", 429);
+    }
+    if (Number(booking.startOtpGenerateCount || 0) >= START_OTP_MAX_GENERATIONS) {
+      return errorResponse(res, "Maximum Start OTP generation limit reached for this booking.", 429);
+    }
+
+    const otpCode = generateStartOtpCode();
+    const expiresAt = new Date(now.getTime() + START_OTP_TTL_MS);
+
+    const updated = await Booking.findOneAndUpdate(
+      {
+        _id: id,
+        customer: req.user._id,
+        bookingStatus: "accepted",
+        startedAt: null,
+        completedAt: null,
+        cancelledAt: null
+      },
+      {
+        $set: {
+          startOtpHash: hashStartOtp(otpCode, booking._id),
+          startOtpEncrypted: encryptCustomerStartOtp(otpCode, booking._id),
+          startOtpExpiresAt: expiresAt,
+          startOtpUsedAt: null,
+          startOtpAttempts: 0,
+          startOtpLockedUntil: null,
+          startOtpLastGeneratedAt: now
+        },
+        $inc: { startOtpGenerateCount: 1 }
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return errorResponse(res, "Booking is no longer eligible for Start OTP generation", 409);
+    }
+
+    const sanitizedBooking = stripStartOtpFields(updated);
+    sanitizedBooking.startOtp = otpCode;
+    sanitizedBooking.startOtpExpiresAt = expiresAt;
+
+    return successResponse(
+      res,
+      { startOtp: otpCode, startOtpExpiresAt: expiresAt, booking: sanitizedBooking },
+      "Start OTP generated"
+    );
+  } catch (error) {
+    console.error("generateBookingStartOtp error:", error);
+    return errorResponse(res, "Failed to generate Start OTP", 500);
   }
 };
 

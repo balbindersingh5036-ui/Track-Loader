@@ -24,6 +24,10 @@ export const bookingService = {
   async approveTripAdjustments(id, decisions) {
     const { data } = await api.post(`/bookings/${encodeURIComponent(id)}/adjustments/approve`, decisions);
     return data.data.booking;
+  },
+  async generateStartOtp(id) {
+    const { data } = await api.post(`/bookings/${encodeURIComponent(id)}/start-otp/generate`);
+    return data.data;
   }
 };
 export default bookingService;

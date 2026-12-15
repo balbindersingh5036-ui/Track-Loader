@@ -4,6 +4,8 @@ import { env } from "../config/env.js";
 export const START_OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const START_OTP_MAX_ATTEMPTS = 5;
 export const START_OTP_LOCK_MS = 10 * 60 * 1000;
+export const START_OTP_REGENERATE_COOLDOWN_MS = 30 * 1000; // 30 seconds
+export const START_OTP_MAX_GENERATIONS = 5;
 
 const getOtpSecret = () =>
   String(process.env.TRIP_OTP_SECRET || env.JWT_SECRET || process.env.JWT_SECRET || "loadbalbin-trip-otp-dev-secret");

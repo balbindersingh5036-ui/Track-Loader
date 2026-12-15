@@ -28,6 +28,8 @@ export default function BookingDetailsScreen({ route, navigation }) {
   const [showCancelInput, setShowCancelInput] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [generatingOtp, setGeneratingOtp] = useState(false);
+  const [otpActionError, setOtpActionError] = useState("");
   const [error, setError] = useState("");
   const [paymentInfo, setPaymentInfo] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState(null);
@@ -246,6 +248,28 @@ export default function BookingDetailsScreen({ route, navigation }) {
     }
   };
 
+  const handleGenerateStartOtp = async () => {
+    if (!booking?._id || generatingOtp) return;
+    setGeneratingOtp(true);
+    setOtpActionError("");
+    try {
+      const result = await bookingService.generateStartOtp(booking._id);
+      if (result?.booking) {
+        setBooking(result.booking);
+      } else if (result?.startOtp) {
+        setBooking((prev) => ({
+          ...prev,
+          startOtp: result.startOtp,
+          startOtpExpiresAt: result.startOtpExpiresAt
+        }));
+      }
+    } catch (err) {
+      setOtpActionError(getErrorMessage(err));
+    } finally {
+      setGeneratingOtp(false);
+    }
+  };
+
   if (loading) {
     return (
       <Screen>
@@ -343,8 +367,8 @@ export default function BookingDetailsScreen({ route, navigation }) {
         </View>
       </Card>
 
-      {/* TRIP START OTP CARD (EV PASSENGER & TAXI) */}
-      {isPassenger && booking.bookingStatus === "accepted" && booking.startOtp ? (
+      {/* TRIP START OTP CARD */}
+      {booking.bookingStatus === "accepted" && booking.startOtp && (!booking.startOtpExpiresAt || new Date(booking.startOtpExpiresAt).getTime() > Date.now()) ? (
         <Card style={styles.otpCard}>
           <View style={styles.otpHeaderRow}>
             <View style={styles.otpIconWrap}>
@@ -372,6 +396,28 @@ export default function BookingDetailsScreen({ route, navigation }) {
               Expires at {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </Text>
           ) : null}
+        </Card>
+      ) : booking.bookingStatus === "accepted" ? (
+        <Card style={styles.otpCard}>
+          <View style={styles.otpHeaderRow}>
+            <View style={styles.otpIconWrap}>
+              <Ionicons name="key-outline" size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.otpTitle}>Trip Start OTP</Text>
+              <Text style={styles.otpSubtitle}>
+                No active Start OTP is currently available for this accepted booking.
+              </Text>
+            </View>
+          </View>
+          {otpActionError ? <Notice message={otpActionError} /> : null}
+          <Button
+            title="Generate Start OTP"
+            loading={generatingOtp}
+            disabled={generatingOtp}
+            icon={<Ionicons name="refresh-outline" size={16} color={colors.white} />}
+            onPress={handleGenerateStartOtp}
+          />
         </Card>
       ) : null}
 
