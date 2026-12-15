@@ -42,27 +42,29 @@ const { width } = Dimensions.get('window');
 
 const tabs = [
   { id: 'Home', icon: 'home-outline', activeIcon: 'home', label: 'Home', family: 'Ionicons' },
-  { id: 'Requests', icon: 'cube-outline', activeIcon: 'cube', label: 'Requests', family: 'Ionicons' },
   { id: 'Trips', icon: 'truck-outline', activeIcon: 'truck', label: 'Trips', family: 'MaterialCommunityIcons' },
   { id: 'Earnings', icon: 'wallet-outline', activeIcon: 'wallet', label: 'Earnings', family: 'Ionicons' },
   { id: 'Profile', icon: 'account-outline', activeIcon: 'account', label: 'Profile', family: 'MaterialCommunityIcons' }
 ];
 
 const colors = {
-  ink: '#FFFFFF',
-  muted: '#8A98A8',
-  teal: '#14B8A6',
-  green: '#22C55E',
-  border: '#25364A',
-  bg: '#08111F',
-  danger: '#EF4444',
-  primary: '#08A9F5',
-  accent: '#FF7A00',
-  surface: '#0F1B29',
-  card: '#142334',
-  card2: '#182A3D',
-  orange: '#E96800',
-  warning: '#F59E0B'
+  ink: '#0F172A',
+  muted: '#64748B',
+  teal: '#0284C7',
+  green: '#16A34A',
+  border: '#E2E8F0',
+  bg: '#F8FAFC',
+  danger: '#DC2626',
+  primary: '#0D47A1',
+  skyBlue: '#0EA5E9',
+  primarySoft: '#EFF6FF',
+  primaryBorder: '#BFDBFE',
+  accent: '#0D47A1',
+  surface: '#FFFFFF',
+  card: '#FFFFFF',
+  card2: '#F1F5F9',
+  orange: '#D97706',
+  warning: '#D97706'
 };
 
 const messageFor = (error) => {
@@ -111,26 +113,27 @@ const formatElapsedDuration = (totalSeconds) => {
 };
 
 function ActionButton({ label, onPress, secondary = false, disabled = false, danger = false, style, textStyle }) {
-  const bgColor = danger ? colors.danger : (secondary ? colors.surface : colors.accent);
-  const borderColor = danger ? colors.danger : (secondary ? colors.border : colors.accent);
+  const bgColor = danger ? colors.danger : (secondary ? colors.surface : colors.primary);
+  const borderColor = danger ? colors.danger : (secondary ? colors.border : colors.primary);
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={[{
+      style={({ pressed }) => [{
         backgroundColor: bgColor,
         borderColor: borderColor,
         borderWidth: 1,
-        paddingVertical: 14,
+        paddingVertical: 13,
         paddingHorizontal: 16,
         borderRadius: 12,
-        opacity: disabled ? 0.55 : 1,
+        opacity: disabled ? 0.55 : (pressed ? 0.9 : 1),
+        transform: [{ scale: pressed && !disabled ? 0.985 : 1 }],
         alignItems: 'center',
         justifyContent: 'center'
       }, style]}
     >
-      <Text style={[{ color: secondary ? colors.muted : '#FFFFFF', fontWeight: '800', fontSize: 14 }, textStyle]}>{label}</Text>
+      <Text style={[{ color: secondary ? colors.ink : '#FFFFFF', fontWeight: '700', fontSize: 14 }, textStyle]}>{label}</Text>
     </Pressable>
   );
 }
@@ -1102,37 +1105,76 @@ export default function App() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* HEADER (MATCHING FIGMA) */}
+      {/* LIGHT-THEME HEADER */}
       <View style={{
-        backgroundColor: colors.bg,
-        paddingLeft: 14,
-        paddingRight: 16,
-        paddingTop: 4,
-        paddingBottom: 4,
-        minHeight: 64,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        backgroundColor: colors.surface,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+        gap: 8,
         width: '100%'
       }}>
-        <LoadBalbinLogo width={95} height={90} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'transparent', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.border }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: driver?.isOnline ? colors.green : colors.muted }} />
-            <Text style={{ color: driver?.isOnline ? colors.green : colors.muted, fontWeight: '700', fontSize: 10 }}>{driver?.isOnline ? 'ONLINE' : 'OFFLINE'}</Text>
-          </View>
-          <Pressable
-            accessibilityLabel="Notifications"
-            onPress={openNotifications}
-            style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', position: 'relative' }}
-          >
-            <Ionicons name="notifications-outline" size={20} color={colors.ink} />
-            {unreadCount > 0 && (
-              <View style={{ position: 'absolute', top: -2, right: -2, backgroundColor: colors.accent, borderRadius: 8, width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800' }}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <DriverProfileAvatar
+              imageUri={profilePhotoUri}
+              size={44}
+              colors={colors}
+              iconColor={colors.primary}
+              onPress={openProfilePhotoModal}
+            />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <Text style={[bodyText, { fontSize: 15, fontWeight: '800' }]} numberOfLines={1}>{driverNameDisplay}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                  <Ionicons name="star" size={11} color="#D97706" />
+                  <Text style={{ color: '#92400E', fontSize: 11, fontWeight: '800' }}>
+                    {driver?.rating ? Number(driver.rating).toFixed(1) : '5.0'}
+                  </Text>
+                </View>
               </View>
-            )}
-          </Pressable>
+              <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 1 }}>Driver Partner</Text>
+            </View>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <Pressable
+              accessibilityLabel="Toggle online state"
+              onPress={toggleOnline}
+              disabled={driver?.approvalStatus !== 'approved' || onlineLoading}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: driver?.isOnline ? '#DCFCE7' : colors.card2,
+                borderColor: driver?.isOnline ? '#86EFAC' : colors.border,
+                borderWidth: 1,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 20,
+                opacity: driver?.approvalStatus !== 'approved' ? 0.55 : 1
+              }}
+            >
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: driver?.isOnline ? colors.green : colors.muted }} />
+              <Text style={{ color: driver?.isOnline ? '#15803D' : colors.muted, fontWeight: '800', fontSize: 11 }}>
+                {onlineLoading ? '...' : (driver?.isOnline ? 'ONLINE' : 'OFFLINE')}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityLabel="Notifications"
+              onPress={openNotifications}
+              style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.card2, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', position: 'relative' }}
+            >
+              <Ionicons name="notifications-outline" size={19} color={colors.ink} />
+              {unreadCount > 0 && (
+                <View style={{ position: 'absolute', top: -2, right: -2, backgroundColor: colors.danger, borderRadius: 8, width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800' }}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -1161,58 +1203,83 @@ export default function App() {
 
         {activeTab === 'Home' && (
           <>
-            <BannerCarousel audience="driver" />
+            <BannerCarousel audience="driver" colors={colors} />
 
-            {/* DRIVER WELCOME CARD */}
-            <View style={[cardStyle, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }]}>
-              <DriverProfileAvatar
-                imageUri={profilePhotoUri}
-                size={48}
-                colors={colors}
-                iconColor={colors.primary}
-                onPress={openProfilePhotoModal}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={[bodyText, { fontSize: 16 }]}>{driverNameDisplay}</Text>
-                <Text style={[mutedText, { marginTop: 4, fontSize: 12 }]}>Driver account</Text>
-              </View>
-              <Pressable
-                accessibilityLabel="Toggle online state"
-                onPress={toggleOnline}
-                disabled={driver?.approvalStatus !== 'approved' || onlineLoading}
-                style={{
-                  backgroundColor: driver?.isOnline ? colors.green : colors.surface,
-                  borderColor: driver?.isOnline ? colors.green : colors.border,
-                  borderWidth: 1,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 20,
-                  opacity: driver?.approvalStatus !== 'approved' ? 0.5 : 1
-                }}
-              >
-                <Text style={{ color: driver?.isOnline ? '#000000' : colors.muted, fontWeight: '800', fontSize: 11 }}>
-                  {onlineLoading ? '...' : (driver?.isOnline ? 'ONLINE' : 'GO ONLINE')}
-                </Text>
-              </Pressable>
-            </View>
+            {/* TODAY'S EARNINGS CARD (LIGHT BLUE GRADIENT-TINTED) */}
+            {(() => {
+              const recentTrips = Array.isArray(earnings) ? earnings.slice(0, 7).reverse() : [];
+              const barValues = recentTrips.map((item) => Number(item?.amount ?? item?.driverEarning ?? item?.finalFare ?? 0));
+              const maxBar = Math.max(...barValues, 1);
+              const todayAmount = Number(earningsSummary?.todayEarnings ?? earningsSummary?.currentPeriodEarnings ?? 0);
+              const growth = earningsSummary?.growthPercent;
+              return (
+                <View style={[cardStyle, {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.primaryBorder,
+                  padding: 16,
+                  gap: 12
+                }]}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                        Today&apos;s Earnings
+                      </Text>
+                      <Text style={{ color: colors.ink, fontSize: 28, fontWeight: '800', marginTop: 4 }}>
+                        ₹{todayAmount.toLocaleString('en-IN')}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+                        Total Earned: ₹{Number(earningsSummary?.totalEarnings || 0).toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                      {growth !== undefined && growth !== null ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                          <Ionicons name="trending-up" size={13} color={colors.green} />
+                          <Text style={{ color: '#15803D', fontSize: 11, fontWeight: '800' }}>{growth >= 0 ? `+${growth}%` : `${growth}%`}</Text>
+                        </View>
+                      ) : (
+                        <View style={{ backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: colors.primaryBorder }}>
+                          <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>This Month</Text>
+                        </View>
+                      )}
+                      {/* Mini Earnings Bar Chart */}
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 32, paddingTop: 4 }}>
+                        {(barValues.length > 0 ? barValues : [0, 0, 0, 0, 0, 0, 0]).map((val, idx) => (
+                          <View
+                            key={idx}
+                            style={{
+                              width: 7,
+                              height: Math.max(5, Math.round((val / maxBar) * 28)),
+                              borderRadius: 3,
+                              backgroundColor: val > 0 ? colors.skyBlue : colors.primaryBorder
+                            }}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  </View>
 
-            {/* STATS (MATCHING FIGMA) */}
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={[cardStyle, { flex: 1, paddingVertical: 18 }]}>
-                <Text style={[labelStyle, { textTransform: 'none', fontSize: 11 }]}>Total earnings</Text>
-                <Text style={{ color: colors.ink, fontSize: 28, fontWeight: '800', marginTop: 8, marginBottom: 8 }}>
-                  ₹{earningsSummary?.totalEarnings || 0}
-                </Text>
-                <Text style={{ color: colors.teal, fontSize: 11, fontWeight: '600' }}>₹{earningsSummary?.currentPeriodEarnings || 0} this month</Text>
-              </View>
-              <View style={[cardStyle, { flex: 1, paddingVertical: 18 }]}>
-                <Text style={[labelStyle, { textTransform: 'none', fontSize: 11 }]}>Completed trips</Text>
-                <Text style={{ color: colors.ink, fontSize: 28, fontWeight: '800', marginTop: 8, marginBottom: 8 }}>
-                  {(earningsSummary?.completedTrips || 0).toString().padStart(2, '0')}
-                </Text>
-                <Text style={{ color: colors.teal, fontSize: 11, fontWeight: '600' }}>Rating: {driver?.rating ? `${driver.rating} ★` : '5.0 ★'}</Text>
-              </View>
-            </View>
+                  <View style={{ flexDirection: 'row', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.primaryBorder }}>
+                    <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                      <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>{trips.length}</Text>
+                      <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 2 }}>Trips</Text>
+                    </View>
+                    <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                      <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>
+                        {(earningsSummary?.completedTrips || 0).toString().padStart(2, '0')}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 2 }}>Completed</Text>
+                    </View>
+                    <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                      <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>
+                        {driver?.rating ? `${Number(driver.rating).toFixed(1)} ★` : '5.0 ★'}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 2 }}>Rating</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })()}
 
             {/* QUICK ACTIONS ROW */}
             <View style={{ marginTop: 12 }}>
@@ -1400,7 +1467,7 @@ export default function App() {
                           disabled={actionLoadingId === activeTrip._id}
                           onPress={() => runAction(nextGoodsStage, activeTrip)}
                           style={{ flex: 1, backgroundColor: colors.teal, borderColor: colors.teal }}
-                          textStyle={{ color: '#000' }}
+                          textStyle={{ color: '#FFFFFF' }}
                         />
                       ) : !isInProgress ? (
                         <ActionButton
@@ -1408,7 +1475,7 @@ export default function App() {
                           disabled={actionLoadingId === activeTrip._id}
                           onPress={() => runAction('start', activeTrip)}
                           style={{ flex: 1, backgroundColor: colors.teal, borderColor: colors.teal }}
-                          textStyle={{ color: '#000' }}
+                          textStyle={{ color: '#FFFFFF' }}
                         />
                       ) : !isTripCompleted ? (
                         <ActionButton
@@ -1416,7 +1483,7 @@ export default function App() {
                           disabled={actionLoadingId === activeTrip._id}
                           onPress={() => runAction('complete', activeTrip)}
                           style={{ flex: 1, backgroundColor: colors.green, borderColor: colors.green }}
-                          textStyle={{ color: '#000' }}
+                          textStyle={{ color: '#FFFFFF' }}
                         />
                       ) : null}
 
@@ -1426,7 +1493,7 @@ export default function App() {
                           disabled={actionLoadingId === activeTrip._id}
                           onPress={() => runAction('collect-cash', activeTrip)}
                           style={{ flex: 1, backgroundColor: colors.warning, borderColor: colors.warning }}
-                          textStyle={{ color: '#000' }}
+                          textStyle={{ color: '#FFFFFF' }}
                         />
                       )}
                     </View>
@@ -1525,17 +1592,21 @@ export default function App() {
 
             {requests.length > 0 && (
               <>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12, marginBottom: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 8 }}>
                   <View>
-                    <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>
-                      ASSIGNED BOOKINGS
+                    <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 2 }}>
+                      NEW REQUESTS
                     </Text>
-                    <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '800' }}>Bookings assigned to you</Text>
+                    <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '800' }}>New Requests ({requests.length})</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'transparent', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.border }}>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent }} />
-                    <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 11 }}>{requests.length} new</Text>
-                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setActiveTab('Requests')}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primarySoft, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.primaryBorder }}
+                  >
+                    <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>View All</Text>
+                    <Ionicons name="chevron-forward" size={13} color={colors.primary} />
+                  </Pressable>
                 </View>
                 {requests.slice(0, 3).map((booking) => (
                   <BookingCard
@@ -1554,11 +1625,21 @@ export default function App() {
 
         {activeTab === 'Requests' && (
           <>
-            <View style={{ marginTop: 12, marginBottom: 8 }}>
-              <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>
-                ASSIGNED BOOKING REQUESTS
-              </Text>
-              <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '800' }}>Bookings assigned to you</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
+              <View>
+                <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 2 }}>
+                  ASSIGNED BOOKING REQUESTS
+                </Text>
+                <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '800' }}>New Requests</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setActiveTab('Home')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.card2, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}
+              >
+                <Ionicons name="arrow-back" size={13} color={colors.ink} />
+                <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 12 }}>Home</Text>
+              </Pressable>
             </View>
 
             {renderBookingEligibility()}
@@ -2491,7 +2572,7 @@ export default function App() {
                         if (started) setSelectedTripDetails(null);
                       }}
                       style={{ backgroundColor: colors.teal, borderColor: colors.teal }}
-                      textStyle={{ color: '#000' }}
+                      textStyle={{ color: '#FFFFFF' }}
                     />
                   )}
 
@@ -2632,7 +2713,7 @@ export default function App() {
                           }
                         }}
                         style={{ backgroundColor: colors.green, borderColor: colors.green }}
-                        textStyle={{ color: '#000' }}
+                        textStyle={{ color: '#FFFFFF' }}
                       />
                     </>
                   )}
@@ -2646,7 +2727,7 @@ export default function App() {
                         setSelectedTripDetails(null);
                       }}
                       style={{ backgroundColor: colors.warning, borderColor: colors.warning }}
-                      textStyle={{ color: '#000' }}
+                      textStyle={{ color: '#FFFFFF' }}
                     />
                   )}
                 </View>
@@ -2787,7 +2868,7 @@ export default function App() {
                 disabled={Boolean(actionLoadingId) || otpDigits.join('').length !== 6}
                 onPress={handleVerifyStartOtp}
                 style={{ flex: 2, minWidth: 140, backgroundColor: colors.teal, borderColor: colors.teal }}
-                textStyle={{ color: '#000' }}
+                textStyle={{ color: '#FFFFFF' }}
               />
             </View>
           </Pressable>
@@ -2879,12 +2960,12 @@ export default function App() {
         right: 0,
         zIndex: 10,
         elevation: 10,
-        backgroundColor: colors.bg,
+        backgroundColor: colors.surface,
         borderTopWidth: 1,
         borderColor: colors.border,
         flexDirection: 'row',
-        paddingBottom: Platform.OS === 'ios' ? 24 : 16,
-        paddingTop: 16
+        paddingBottom: Platform.OS === 'ios' ? 22 : 12,
+        paddingTop: 12
       }}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -3118,7 +3199,7 @@ function BookingCard({ booking, actions = [], onAction, actionLoading, onViewDet
                   disabled={actionLoading}
                   onPress={() => onAction(action, booking)}
                   style={isCollectCash ? { backgroundColor: colors.green, borderColor: colors.green } : {}}
-                  textStyle={!isReject ? { color: '#000000', fontWeight: '800' } : {}}
+                  textStyle={!isReject ? { color: '#FFFFFF', fontWeight: '800' } : {}}
                 />
               </View>
             );
@@ -3129,7 +3210,18 @@ function BookingCard({ booking, actions = [], onAction, actionLoading, onViewDet
   );
 }
 
-const cardStyle = { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 20 };
+const cardStyle = {
+  backgroundColor: colors.card,
+  borderColor: colors.border,
+  borderWidth: 1,
+  borderRadius: 16,
+  padding: 16,
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.05,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 2
+};
 const sectionTitle = { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' };
 const bodyText = { color: colors.ink, fontWeight: '700', fontSize: 14 };
 const labelStyle = { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: '600' };

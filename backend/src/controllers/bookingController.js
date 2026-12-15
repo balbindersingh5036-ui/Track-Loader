@@ -711,10 +711,23 @@ export const getBookingById = async (req, res) => {
 
     if (!booking) return errorResponse(res, "Booking not found", 404);
 
-    if (req.user.role === "customer" && booking.customer._id.toString() !== req.user._id.toString()) return errorResponse(res, "Access denied", 403);
-    if (req.user.role === "driver") {
+    const role = req.user?.role;
+    if (role === "customer") {
+      if (!booking.customer || String(booking.customer._id || booking.customer) !== String(req.user._id)) {
+        return errorResponse(res, "Access denied", 403);
+      }
+    } else if (role === "driver") {
       const driver = await Driver.findOne({ user: req.user._id });
-      if (!driver || (booking.driver && booking.driver._id.toString() !== driver._id.toString())) return errorResponse(res, "Access denied", 403);
+      if (!driver || !booking.driver || String(booking.driver._id || booking.driver) !== String(driver._id)) {
+        return errorResponse(res, "Access denied", 403);
+      }
+    } else if (role === "agency") {
+      const agency = await Agency.findOne({ owner: req.user._id });
+      if (!agency || !booking.agency || String(booking.agency._id || booking.agency) !== String(agency._id)) {
+        return errorResponse(res, "Access denied", 403);
+      }
+    } else if (role !== "admin") {
+      return errorResponse(res, "Access denied", 403);
     }
 
     const sanitizedBooking = stripStartOtpFields(booking);
@@ -914,7 +927,7 @@ export const getDriverRequests = async (req, res) => {
     }
 
     const { page, limit, skip } = pagination;
-    const driver = await Driver.findOne({ user: req.user._id }) || await Driver.findById(req.user._id);
+    const driver = await Driver.findOne({ user: req.user._id });
     if (!driver) return errorResponse(res, "Driver profile not found", 404);
     if (!isDriverEligibleForAssignment(driver)) return errorResponse(res, "Not active, approved, or identity-verified", 403);
     const agency = await getActiveApprovedAgency(driver.agency);
