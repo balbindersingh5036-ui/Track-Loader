@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Pressable, Text, View, StyleSheet, ScrollView } from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import vehicleService from "../../services/vehicleService";
@@ -11,6 +11,7 @@ import {
   SERVICE_CATEGORY_LABELS
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
+import HorizontalSwipeRow from "../../components/HorizontalSwipeRow";
 
 const ALL_VEHICLE_TYPES = [
   // EV Passenger Category
@@ -117,6 +118,45 @@ export default function VehicleTypeScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const handleBack = useCallback(() => {
+    if (navigation?.canGoBack?.()) {
+      navigation.goBack();
+    } else {
+      navigation?.navigate?.("MainTabs", { screen: "Home" });
+    }
+  }, [navigation]);
+
+  useLayoutEffect(() => {
+    if (!navigation?.setOptions) return;
+    navigation.setOptions({
+      title: "Vehicle Types",
+      headerBackVisible: false,
+      headerStyle: {
+        backgroundColor: colors.surface
+      },
+      headerTintColor: colors.navy,
+      headerTitleStyle: {
+        fontWeight: "700",
+        fontSize: 17,
+        color: colors.navy
+      },
+      headerLeft: () => (
+        <Pressable
+          onPress={handleBack}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          style={({ pressed }) => [
+            styles.headerBackButton,
+            pressed && styles.headerBackButtonPressed
+          ]}
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.navy} />
+        </Pressable>
+      )
+    });
+  }, [navigation, handleBack]);
+
   useEffect(() => {
     Promise.all([
       vehicleService.getVehicles(),
@@ -169,11 +209,7 @@ export default function VehicleTypeScreen({ navigation, route }) {
 
       {/* CATEGORY SELECTOR TABS */}
       <View style={styles.tabContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabScroll}
-        >
+        <HorizontalSwipeRow contentContainerStyle={styles.tabScroll}>
           {availableTabs.map((tab) => {
             const isActive = selectedCategory === tab.key;
             return (
@@ -188,7 +224,7 @@ export default function VehicleTypeScreen({ navigation, route }) {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </HorizontalSwipeRow>
       </View>
 
       {loading ? (
@@ -283,6 +319,18 @@ export default function VehicleTypeScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  headerBackButton: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: -4,
+    marginRight: 4
+  },
+  headerBackButtonPressed: {
+    backgroundColor: colors.surfaceAlt
+  },
   tabContainer: {
     marginBottom: 14
   },
@@ -291,6 +339,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2
   },
   tabButton: {
+    flexShrink: 0,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,

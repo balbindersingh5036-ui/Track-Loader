@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Image,
+  Platform,
   Pressable,
   Text,
   View,
@@ -21,6 +22,7 @@ import { getErrorMessage } from "../../utils/errorMessage";
 import { Loading, Notice, Status } from "../../components/Phase12UI";
 import LoadBalbinLogo from "../../components/LoadBalbinLogo";
 import BannerCarousel from "../../components/BannerCarousel";
+import HorizontalSwipeRow from "../../components/HorizontalSwipeRow";
 import EVBadge from "../../components/EVBadge";
 import { colors, shadows } from "../../theme/theme";
 import {
@@ -283,9 +285,15 @@ export default function HomeScreen({ navigation, route }) {
       </View>
 
       <ScrollView
+        style={[
+          styles.scrollView,
+          Platform.OS === "web" ? styles.webScrollView : null
+        ]}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+        directionalLockEnabled
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -682,7 +690,7 @@ export default function HomeScreen({ navigation, route }) {
             </Text>
           </View>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 16 }}>
+          <HorizontalSwipeRow contentContainerStyle={{ gap: 14, paddingRight: 16 }}>
             {vehicles.slice(0, 5).map((vehicle) => {
               const isEV = isEVVehicle(vehicle);
               const isPass = isPassengerCategory(vehicle);
@@ -739,7 +747,7 @@ export default function HomeScreen({ navigation, route }) {
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </HorizontalSwipeRow>
         )}
 
         {/* SUPPORT / HELP BANNER */}
@@ -768,7 +776,18 @@ export default function HomeScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+    minHeight: 0,
     backgroundColor: colors.background
+  },
+  scrollView: {
+    flex: 1,
+    minHeight: 0
+  },
+  webScrollView: {
+    touchAction: "pan-y",
+    overflowY: "auto",
+    overflowX: "hidden",
+    WebkitOverflowScrolling: "touch"
   },
   header: {
     flexDirection: "row",
@@ -855,6 +874,7 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   scrollContent: {
+    flexGrow: 1,
     padding: 16,
     paddingBottom: 32,
     gap: 16

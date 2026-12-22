@@ -33,6 +33,7 @@ import {
   isPassengerCategory
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
+import HorizontalSwipeRow from "../../components/HorizontalSwipeRow";
 
 export default function VehicleListScreen({ navigation, route }) {
   const [serviceCategory, setServiceCategory] = useState(
@@ -183,11 +184,7 @@ export default function VehicleListScreen({ navigation, route }) {
 
       {/* PRIMARY CATEGORY TABS */}
       <View style={styles.categoryTabRow}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
-        >
+        <HorizontalSwipeRow contentContainerStyle={styles.categoryScroll}>
           {categoryTabs.map((tab) => {
             const active = serviceCategory === tab.key;
             return (
@@ -202,16 +199,12 @@ export default function VehicleListScreen({ navigation, route }) {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </HorizontalSwipeRow>
       </View>
 
       {/* SUBCATEGORY FILTER CHIPS */}
       {subcategoryChips.length > 2 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipContainer}
-        >
+        <HorizontalSwipeRow contentContainerStyle={styles.chipContainer}>
           {subcategoryChips.map((t) => {
             const active = vehicleType === t.key;
             return (
@@ -226,7 +219,7 @@ export default function VehicleListScreen({ navigation, route }) {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </HorizontalSwipeRow>
       ) : null}
 
       {/* COLLAPSIBLE CAPACITY FILTER PANEL */}
