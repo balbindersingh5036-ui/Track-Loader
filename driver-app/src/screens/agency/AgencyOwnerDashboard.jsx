@@ -7,7 +7,8 @@ import {
   StyleSheet,
   Text,
   View,
-  Pressable
+  Pressable,
+  useWindowDimensions
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +38,8 @@ const errorMessage = (error) =>
   error?.response?.data?.message || error?.message || 'The request could not be completed.';
 
 export default function AgencyOwnerDashboard({ user, initialAgency, refreshKey, onLogout }) {
+  const { width: windowWidth } = useWindowDimensions();
+  const isDesktop = windowWidth >= 900;
   const [activeTab, setActiveTab] = useState('Overview');
   const [agency, setAgency] = useState(initialAgency || null);
   const [stats, setStats] = useState(null);
@@ -406,38 +409,73 @@ export default function AgencyOwnerDashboard({ user, initialAgency, refreshKey, 
         />
       ) : null}
 
-      {/* MAIN VIEWPORT / TAB CONTENT */}
-      <View style={styles.viewport}>
-        {loading ? (
-          <View style={{ padding: theme.spacing.md }}>
-            <LoadingSkeleton count={4} />
+      {/* MAIN SHELL: DESKTOP SIDEBAR + VIEWPORT */}
+      <View style={[styles.bodyRow, isDesktop && styles.bodyRowDesktop]}>
+        {isDesktop ? (
+          <View style={styles.desktopSidebar}>
+            <Text style={styles.sidebarSectionLabel}>AGENCY NAVIGATION</Text>
+            {[
+              { id: 'Overview', label: 'Overview', icon: 'home-outline' },
+              { id: 'Drivers', label: 'Drivers', icon: 'people-outline' },
+              { id: 'Fleet', label: 'Vehicles', icon: 'car-sport-outline' },
+              { id: 'Bookings', label: 'Bookings', icon: 'clipboard-outline' },
+              { id: 'Earnings', label: 'Earnings', icon: 'wallet-outline' },
+              { id: 'ProfileKyc', label: 'KYC Documents', icon: 'shield-checkmark-outline' },
+              { id: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
+              { id: 'Support', label: 'Support', icon: 'help-circle-outline' }
+            ].map((item) => {
+              const isSelected = activeTab === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setActiveTab(item.id)}
+                  style={[styles.sidebarItem, isSelected && styles.sidebarItemActive]}
+                >
+                  <Ionicons name={item.icon} size={18} color={isSelected ? '#FFFFFF' : '#94A3B8'} />
+                  <Text style={[styles.sidebarItemText, isSelected && styles.sidebarItemTextActive]}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : (
-          <>
-            {activeTab === 'Overview' && (
-              <OverviewTab
-                agency={agency}
-                stats={stats}
-                drivers={drivers}
-                requests={requests}
-                vehicles={vehicles}
-                bookings={bookings}
-                onNavigateTab={(tab) => {
-                  if (tab === 'Fleet Vehicles') setActiveTab('Fleet');
-                  else if (tab === 'Profile & KYC') setActiveTab('ProfileKyc');
-                  else setActiveTab(tab);
-                }}
-                onOpenRegisterDriver={() => {
-                  setActiveTab('Drivers');
-                  setIsRegisterDriverOpen(true);
-                }}
-                onOpenAddVehicle={() => {
-                  setActiveTab('Fleet');
-                  setIsAddVehicleOpen(true);
-                }}
-                onOpenProfileKyc={() => setActiveTab('ProfileKyc')}
-              />
-            )}
+        ) : null}
+
+        <View style={[styles.viewport, isDesktop && styles.viewportDesktop]}>
+          {loading ? (
+            <View style={{ padding: theme.spacing.md }}>
+              <LoadingSkeleton count={4} />
+            </View>
+          ) : (
+            <>
+              {activeTab === 'Overview' && (
+                <OverviewTab
+                  agency={agency}
+                  user={user}
+                  stats={stats}
+                  drivers={drivers}
+                  requests={requests}
+                  vehicles={vehicles}
+                  bookings={bookings}
+                  loading={loading}
+                  error={error}
+                  onRetry={() => loadData(false)}
+                  onNavigateTab={(tab) => {
+                    if (tab === 'Fleet Vehicles') setActiveTab('Fleet');
+                    else if (tab === 'Profile & KYC') setActiveTab('ProfileKyc');
+                    else setActiveTab(tab);
+                  }}
+                  onOpenRegisterDriver={() => {
+                    setActiveTab('Drivers');
+                    setIsRegisterDriverOpen(true);
+                  }}
+                  onOpenAddVehicle={() => {
+                    setActiveTab('Fleet');
+                    setIsAddVehicleOpen(true);
+                  }}
+                  onOpenProfileKyc={() => setActiveTab('ProfileKyc')}
+                />
+              )}
 
             {activeTab === 'Drivers' && (
               <DriversTab
@@ -537,16 +575,19 @@ export default function AgencyOwnerDashboard({ user, initialAgency, refreshKey, 
             {activeTab === 'Support' && <SupportTab />}
           </>
         )}
+        </View>
       </View>
 
       {/* FIXED MOBILE BOTTOM NAVIGATION BAR */}
-      <AgencyBottomNav
-        activeTab={activeTab}
-        onSelectTab={(tabId) => setActiveTab(tabId)}
-        requestsCount={pendingRequestsCount}
-        pendingBookingsCount={pendingBookingsCount}
-        unreadNotificationsCount={unreadCount}
-      />
+      {!isDesktop ? (
+        <AgencyBottomNav
+          activeTab={activeTab}
+          onSelectTab={(tabId) => setActiveTab(tabId)}
+          requestsCount={pendingRequestsCount}
+          pendingBookingsCount={pendingBookingsCount}
+          unreadNotificationsCount={unreadCount}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -557,10 +598,59 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.bg,
     ...(Platform.OS === 'web' ? { height: '100vh', maxHeight: '100vh', overflow: 'hidden' } : {})
   },
+  bodyRow: {
+    flex: 1,
+    minHeight: 0
+  },
+  bodyRowDesktop: {
+    flexDirection: 'row'
+  },
+  desktopSidebar: {
+    width: 230,
+    backgroundColor: theme.colors.navy || '#0B192C',
+    borderRightWidth: 1,
+    borderRightColor: '#1E293B',
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    gap: 6
+  },
+  sidebarSectionLabel: {
+    color: '#64748B',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    paddingHorizontal: 10,
+    marginBottom: 6
+  },
+  sidebarItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10
+  },
+  sidebarItemActive: {
+    backgroundColor: theme.colors.primary
+  },
+  sidebarItemText: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  sidebarItemTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700'
+  },
   viewport: {
     flex: 1,
     minHeight: 0,
+    minWidth: 0,
     backgroundColor: theme.colors.bg
+  },
+  viewportDesktop: {
+    alignSelf: 'center',
+    width: '100%'
   },
   subHeader: {
     flexDirection: 'row',

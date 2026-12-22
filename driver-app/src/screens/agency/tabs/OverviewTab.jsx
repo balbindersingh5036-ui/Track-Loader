@@ -6,26 +6,65 @@ import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
 import { getBookingFilterCounts } from '../../../utils/agencyBookings.mjs';
 
+export const getSafeDriverName = (driver, fallback = 'Driver Partner') => {
+  if (!driver || typeof driver !== 'object') return fallback;
+  return driver.fullName || driver.name || driver.user?.name || fallback;
+};
+
+const isSameLocalDay = (dateInput, refDate) => {
+  if (!dateInput) return false;
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return false;
+  return (
+    d.getFullYear() === refDate.getFullYear() &&
+    d.getMonth() === refDate.getMonth() &&
+    d.getDate() === refDate.getDate()
+  );
+};
+
 export default function OverviewTab({
   agency,
+  user,
   stats,
   drivers = [],
   requests = [],
   vehicles = [],
   bookings = [],
+  loading = false,
+  error = '',
+  onRetry,
   onNavigateTab,
   onOpenRegisterDriver,
   onOpenAddVehicle,
   onOpenProfileKyc
 }) {
-  const pendingRequests = requests.filter(
+  const safeDrivers = Array.isArray(drivers) ? drivers.filter(Boolean) : [];
+  const safeRequests = Array.isArray(requests) ? requests.filter(Boolean) : [];
+  const safeVehicles = Array.isArray(vehicles) ? vehicles.filter(Boolean) : [];
+  const safeBookings = Array.isArray(bookings) ? bookings.filter(Boolean) : [];
+
+  const pendingRequests = safeRequests.filter(
     (item) => item.agencyAssociation?.status === 'pending'
   );
-  const activeVehicles = vehicles.filter((v) => v.isActive !== false);
-  const inactiveVehicles = vehicles.filter((v) => v.isActive === false);
-  const availableVehicles = vehicles.filter((v) => v.isAvailable && v.isActive !== false);
+  const activeDrivers = safeDrivers.filter((d) => d.isActive !== false && d.approvalStatus === 'approved');
+  const activeVehicles = safeVehicles.filter((v) => v.isActive !== false);
+  const availableVehicles = safeVehicles.filter((v) => v.isAvailable && v.isActive !== false);
 
-  const bookingCounts = getBookingFilterCounts(bookings);
+  const bookingCounts = getBookingFilterCounts(safeBookings);
+  const completedBookings = safeBookings.filter((b) => b.bookingStatus === 'completed');
+  const activeTripsCount = safeBookings.filter((b) => ['accepted', 'in-progress'].includes(b.bookingStatus)).length;
+  const cancelledBookingsCount = safeBookings.filter((b) => b.bookingStatus === 'cancelled').length;
+
+  const now = new Date();
+  const totalEarnings = completedBookings.reduce(
+    (sum, b) => sum + Number(b.finalFare ?? b.estimatedFare ?? 0),
+    0
+  );
+  const todayEarnings = completedBookings
+    .filter((b) => isSameLocalDay(b.completedAt || b.updatedAt || b.createdAt, now))
+    .reduce((sum, b) => sum + Number(b.finalFare ?? b.estimatedFare ?? 0), 0);
+
+  const ownerDisplay = user?.name || user?.fullName || agency?.ownerName || 'Agency Partner';
 
   // Agency KYC Document progress (5 docs total)
   const docKeys = ['ownerAadhaar', 'businessRegistration', 'tradeLicense', 'gstCertificate', 'taxId'];
@@ -39,12 +78,24 @@ export default function OverviewTab({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* 1. WELCOME & VERIFICATION STATUS BANNER */}
+      {error ? (
+        <View style={styles.rejectionAlert}>
+          <Ionicons name="alert-circle" size={16} color={theme.colors.danger} />
+          <Text style={[styles.rejectionText, { flex: 1 }]}>{error}</Text>
+          {typeof onRetry === 'function' ? (
+            <Pressable onPress={onRetry}>
+              <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>Retry</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* 1. WELCOME & VERIFICATION STATUS BANNER (DEEP NAVY) */}
       <View style={styles.welcomeCard}>
         <View style={styles.welcomeHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.welcomeSubtitle}>Agency Portal</Text>
-            <Text style={styles.welcomeTitle}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.welcomeSubtitle}>Agency Portal · {ownerDisplay}</Text>
+            <Text style={styles.welcomeTitle} numberOfLines={2}>
               {agency?.agencyName || 'Welcome Partner'}
             </Text>
           </View>
@@ -100,39 +151,29 @@ export default function OverviewTab({
         </Pressable>
       </View>
 
-      {/* 2. QUICK ACTIONS ROW */}
+      {/* 2. QUICK ACTIONS GRID */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Quick Actions</Text>
       </View>
       <View style={styles.quickActionsGrid}>
         <Pressable
-          onPress={onOpenAddVehicle}
-          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
-        >
-          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.primaryGlow }]}>
-            <Ionicons name="bus" size={20} color={theme.colors.primary} />
-          </View>
-          <Text style={styles.actionBtnText}>Add Vehicle</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenRegisterDriver}
-          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
-        >
-          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.tealGlow }]}>
-            <Ionicons name="person-add" size={20} color={theme.colors.teal} />
-          </View>
-          <Text style={styles.actionBtnText}>Register Driver</Text>
-        </Pressable>
-
-        <Pressable
           onPress={() => onNavigateTab('Drivers')}
           style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
         >
-          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.accentGlow }]}>
-            <Ionicons name="document-text" size={20} color={theme.colors.accent} />
+          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.primaryGlow }]}>
+            <Ionicons name="people" size={18} color={theme.colors.primary} />
           </View>
-          <Text style={styles.actionBtnText}>Requests ({pendingRequests.length})</Text>
+          <Text style={styles.actionBtnText} numberOfLines={1}>Drivers</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => onNavigateTab('Fleet')}
+          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
+        >
+          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.tealGlow }]}>
+            <Ionicons name="car-sport" size={18} color={theme.colors.teal} />
+          </View>
+          <Text style={styles.actionBtnText} numberOfLines={1}>Vehicles</Text>
         </Pressable>
 
         <Pressable
@@ -140,21 +181,87 @@ export default function OverviewTab({
           style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
         >
           <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.greenGlow }]}>
-            <Ionicons name="clipboard" size={20} color={theme.colors.green} />
+            <Ionicons name="clipboard" size={18} color={theme.colors.green} />
           </View>
-          <Text style={styles.actionBtnText}>Bookings</Text>
+          <Text style={styles.actionBtnText} numberOfLines={1}>Bookings</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => onNavigateTab('Earnings')}
+          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
+        >
+          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.primaryGlow }]}>
+            <Ionicons name="wallet" size={18} color={theme.colors.primary} />
+          </View>
+          <Text style={styles.actionBtnText} numberOfLines={1}>Earnings</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={onOpenProfileKyc}
+          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
+        >
+          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.warningGlow }]}>
+            <Ionicons name="shield-checkmark" size={18} color={theme.colors.warning} />
+          </View>
+          <Text style={styles.actionBtnText} numberOfLines={1}>KYC Docs</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => onNavigateTab('Support')}
+          style={({ pressed }) => [styles.quickActionBtn, pressed && styles.actionPressed]}
+        >
+          <View style={[styles.actionIconBubble, { backgroundColor: theme.colors.accentGlow }]}>
+            <Ionicons name="headset" size={18} color={theme.colors.skyBlue} />
+          </View>
+          <Text style={styles.actionBtnText} numberOfLines={1}>Support</Text>
         </Pressable>
       </View>
 
-      {/* 3. KEY PERFORMANCE INDICATORS */}
+      <View style={styles.quickActionsGrid}>
+        <Pressable
+          onPress={onOpenAddVehicle}
+          style={({ pressed }) => [styles.primaryShortcutBtn, pressed && styles.actionPressed]}
+        >
+          <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+          <Text style={styles.primaryShortcutText}>Add Vehicle</Text>
+        </Pressable>
+        <Pressable
+          onPress={onOpenRegisterDriver}
+          style={({ pressed }) => [styles.secondaryShortcutBtn, pressed && styles.actionPressed]}
+        >
+          <Ionicons name="person-add" size={17} color={theme.colors.primary} />
+          <Text style={styles.secondaryShortcutText}>Register Driver</Text>
+        </Pressable>
+      </View>
+
+      {/* 3. EARNINGS & PERFORMANCE METRICS */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Fleet & Driver Metrics</Text>
+        <Text style={styles.sectionTitle}>Earnings & Fleet Overview</Text>
       </View>
       <View style={styles.statsGrid}>
         <StatCard
-          title="Total Drivers"
-          value={stats?.total ?? drivers.length}
-          subtitle={`${stats?.superAdminApprovedAndEligible ?? drivers.filter(d => d.approvalStatus === 'approved').length} verified`}
+          title="Today's Earnings"
+          value={`₹${todayEarnings.toLocaleString('en-IN')}`}
+          subtitle="Completed trips today"
+          icon="today"
+          iconColor={theme.colors.primary}
+          onPress={() => onNavigateTab('Earnings')}
+        />
+        <StatCard
+          title="Total Earnings"
+          value={`₹${totalEarnings.toLocaleString('en-IN')}`}
+          subtitle={`${completedBookings.length} settled trips`}
+          icon="wallet"
+          iconColor={theme.colors.green}
+          onPress={() => onNavigateTab('Earnings')}
+        />
+      </View>
+
+      <View style={styles.statsGrid}>
+        <StatCard
+          title="Active Drivers"
+          value={stats?.superAdminApprovedAndEligible ?? activeDrivers.length}
+          subtitle={`${stats?.total ?? safeDrivers.length} total drivers`}
           icon="people"
           iconColor={theme.colors.primary}
           badgeText={pendingRequests.length > 0 ? `${pendingRequests.length} Req` : null}
@@ -162,72 +269,34 @@ export default function OverviewTab({
           onPress={() => onNavigateTab('Drivers')}
         />
         <StatCard
-          title="Joining Requests"
-          value={stats?.pendingAgency ?? pendingRequests.length}
-          subtitle="Awaiting your approval"
-          icon="git-pull-request"
-          iconColor={theme.colors.warning}
-          onPress={() => onNavigateTab('Drivers')}
-        />
-      </View>
-
-      <View style={styles.statsGrid}>
-        <StatCard
-          title="Active Vehicles"
-          value={activeVehicles.length}
-          subtitle={`${availableVehicles.length} available now`}
+          title="Total Vehicles"
+          value={safeVehicles.length}
+          subtitle={`${availableVehicles.length} available · ${activeVehicles.length} active`}
           icon="car-sport"
           iconColor={theme.colors.teal}
           onPress={() => onNavigateTab('Fleet')}
         />
-        <StatCard
-          title="Inactive Vehicles"
-          value={inactiveVehicles.length}
-          subtitle="Maintenance or offline"
-          icon="pause-circle"
-          iconColor={theme.colors.muted}
-          onPress={() => onNavigateTab('Fleet')}
-        />
       </View>
 
-      {/* 4. BOOKING ACTIVITY METRICS */}
+      {/* 4. BOOKING PIPELINE */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Booking Pipeline</Text>
+        <Text style={styles.sectionTitle}>Booking Management</Text>
       </View>
       <View style={styles.statsGrid}>
         <StatCard
-          title="Total Bookings"
-          value={bookings.length}
-          subtitle="All received orders"
-          icon="cube"
-          iconColor={theme.colors.primary}
-          onPress={() => onNavigateTab('Bookings')}
-        />
-        <StatCard
-          title="Needs Assignment"
-          value={bookingCounts.unassigned}
-          subtitle="Assign driver & truck"
+          title="Pending Requests"
+          value={bookingCounts.unassigned + bookingCounts.awaiting}
+          subtitle={`${bookingCounts.unassigned} unassigned · ${bookingCounts.awaiting} awaiting`}
           icon="alert-circle"
-          iconColor={theme.colors.accent}
-          badgeText={bookingCounts.unassigned > 0 ? 'Action Needed' : null}
-          badgeColor={theme.colors.accent}
-          onPress={() => onNavigateTab('Bookings')}
-        />
-      </View>
-
-      <View style={styles.statsGrid}>
-        <StatCard
-          title="Awaiting Acceptance"
-          value={bookingCounts.awaiting}
-          subtitle="Pending driver response"
-          icon="time"
           iconColor={theme.colors.warning}
+          badgeText={bookingCounts.unassigned > 0 ? 'Action Needed' : null}
+          badgeColor={theme.colors.warning}
           onPress={() => onNavigateTab('Bookings')}
         />
         <StatCard
           title="Completed Trips"
           value={bookingCounts.completed}
-          subtitle="Delivered successfully"
+          subtitle={`${activeTripsCount} active · ${cancelledBookingsCount} cancelled`}
           icon="checkmark-done"
           iconColor={theme.colors.green}
           onPress={() => onNavigateTab('Bookings')}
@@ -237,35 +306,40 @@ export default function OverviewTab({
       {/* 5. RECENT BOOKINGS PREVIEW */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent Bookings</Text>
-        {bookings.length > 0 ? (
+        {safeBookings.length > 0 ? (
           <Pressable onPress={() => onNavigateTab('Bookings')}>
-            <Text style={styles.seeAllText}>View All ({bookings.length})</Text>
+            <Text style={styles.seeAllText}>View All ({safeBookings.length})</Text>
           </Pressable>
         ) : null}
       </View>
 
-      {bookings.length === 0 ? (
+      {loading && safeBookings.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Ionicons name="sync-outline" size={28} color={theme.colors.primary} />
+          <Text style={styles.emptyTitle}>Loading Agency Data...</Text>
+        </View>
+      ) : safeBookings.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="cube-outline" size={32} color={theme.colors.muted} />
           <Text style={styles.emptyTitle}>No Bookings Yet</Text>
           <Text style={styles.emptySubtitle}>Customer bookings assigned to your agency will show up here.</Text>
         </View>
       ) : (
-        bookings.slice(0, 3).map((booking) => {
+        safeBookings.slice(0, 3).map((booking) => {
           const hasDriver = Boolean(booking.driver);
           const isPending = !hasDriver && ['unassigned', 'rejected', undefined, null].includes(booking.assignmentStatus) && booking.bookingStatus === 'pending';
           return (
             <View key={booking._id} style={styles.recentBookingCard}>
               <View style={styles.bookingCardHeader}>
-                <View>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.bookingId}>
-                    #{booking.bookingId || booking._id.slice(-6).toUpperCase()}
+                    #{booking.bookingId || String(booking._id || '').slice(-6).toUpperCase()}
                   </Text>
-                  <Text style={styles.bookingType}>
-                    {booking.vehicleType || 'Truck'} · {booking.goods || 'General Cargo'}
+                  <Text style={styles.bookingType} numberOfLines={1}>
+                    {booking.vehicleType || 'Vehicle'} · {booking.goods || 'Transport'}
                   </Text>
                 </View>
-                <View style={{ alignItems: 'flex-end' }}>
+                <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
                   <Text style={styles.bookingFare}>
                     ₹{booking.finalFare || booking.estimatedFare || 0}
                   </Text>
@@ -296,11 +370,11 @@ export default function OverviewTab({
                   onPress={() => onNavigateTab('Bookings')}
                   style={styles.assignShortcutBtn}
                 >
-                  <Text style={styles.assignShortcutText}>Assign Driver & Truck &rarr;</Text>
+                  <Text style={styles.assignShortcutText}>Assign Driver & Vehicle &rarr;</Text>
                 </Pressable>
               ) : (
                 <Text style={styles.assignedDriverNote}>
-                  Assigned: {(typeof booking.driver === 'object' ? (booking.driver.fullName || booking.driver.name) : null) || 'Driver'} ({booking.vehicle?.vehicleNumber || booking.vehicleModel || 'Truck'})
+                  Assigned: {getSafeDriverName(booking.driver, 'Driver Partner')} ({booking.vehicle?.vehicleNumber || booking.vehicleModel || 'Vehicle'})
                 </Text>
               )}
             </View>
@@ -337,8 +411,8 @@ const styles = StyleSheet.create({
     gap: 16
   },
   welcomeCard: {
-    backgroundColor: theme.colors.card,
-    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.navy || '#0B192C',
+    borderColor: '#1E293B',
     borderWidth: 1,
     borderRadius: theme.borderRadius.xl,
     padding: 18,
@@ -346,26 +420,27 @@ const styles = StyleSheet.create({
   },
   welcomeHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 10
   },
   welcomeSubtitle: {
-    color: theme.colors.primary,
+    color: '#7DD3FC',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase'
   },
   welcomeTitle: {
-    color: theme.colors.ink,
+    color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: -0.3,
     marginTop: 2
   },
   welcomeDescription: {
-    color: theme.colors.textSecondary,
+    color: '#CBD5E1',
     fontSize: 13,
     lineHeight: 19
   },
@@ -374,7 +449,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: theme.colors.dangerGlow,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
+    borderColor: 'rgba(220, 38, 38, 0.3)',
     borderWidth: 1,
     padding: 10,
     borderRadius: theme.borderRadius.md
@@ -392,7 +467,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: theme.borderRadius.lg,
     borderWidth: 1,
-    borderColor: theme.colors.borderSubtle,
+    borderColor: theme.colors.border,
     gap: 10,
     marginTop: 2
   },
@@ -409,7 +484,7 @@ const styles = StyleSheet.create({
   progressBarBg: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: theme.colors.card,
+    backgroundColor: theme.colors.cardHover,
     overflow: 'hidden'
   },
   progressBarFill: {
@@ -436,10 +511,49 @@ const styles = StyleSheet.create({
   },
   quickActionsGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10
   },
-  quickActionBtn: {
+  primaryShortcutBtn: {
     flex: 1,
+    minWidth: 130,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14
+  },
+  primaryShortcutText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700'
+  },
+  secondaryShortcutBtn: {
+    flex: 1,
+    minWidth: 130,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.primary,
+    borderWidth: 1,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14
+  },
+  secondaryShortcutText: {
+    color: theme.colors.primary,
+    fontSize: 13,
+    fontWeight: '700'
+  },
+  quickActionBtn: {
+    flexGrow: 1,
+    flexBasis: '29%',
+    minWidth: 92,
     backgroundColor: theme.colors.card,
     borderColor: theme.colors.border,
     borderWidth: 1,

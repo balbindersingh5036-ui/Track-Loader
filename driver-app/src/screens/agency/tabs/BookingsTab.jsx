@@ -321,7 +321,7 @@ export default function BookingsTab({
                       {isPendingAcceptance ? 'Assigned (Awaiting Acceptance)' : 'Assigned Driver & Truck'}
                     </Text>
                     <Text style={styles.assignmentInfoText}>
-                      {(typeof booking.driver === 'object' ? (booking.driver.fullName || booking.driver.name) : null) || 'Assigned Driver'} · {booking.vehicle?.vehicleNumber || booking.vehicleModel || 'Assigned Vehicle'}
+                      {(booking.driver && typeof booking.driver === 'object' ? (booking.driver.fullName || booking.driver.name) : null) || 'Assigned Driver'} · {booking.vehicle?.vehicleNumber || booking.vehicleModel || 'Assigned Vehicle'}
                     </Text>
                   </View>
                 </View>

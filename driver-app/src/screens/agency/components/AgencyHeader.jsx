@@ -12,6 +12,7 @@ export default function AgencyHeader({
   onOpenProfile
 }) {
   const agencyName = agency?.agencyName || user?.name || 'LoadBalbin Agency';
+  const ownerName = user?.name || user?.fullName || agency?.ownerName || 'Agency Partner';
   const approvalStatus = agency?.approvalStatus || 'pending';
 
   return (
@@ -42,7 +43,7 @@ export default function AgencyHeader({
               pressed && styles.iconButtonPressed
             ]}
           >
-            <Ionicons name="notifications-outline" size={21} color={theme.colors.ink} />
+            <Ionicons name="notifications-outline" size={21} color="#FFFFFF" />
             {unreadCount > 0 ? (
               <View style={styles.unreadBadge}>
                 <Text style={styles.unreadText}>
@@ -80,9 +81,15 @@ export default function AgencyHeader({
           }
           size="sm"
         />
+        <View style={styles.cityPill}>
+          <Ionicons name="person-outline" size={12} color="#CBD5E1" />
+          <Text style={styles.cityText} numberOfLines={1}>
+            {ownerName}
+          </Text>
+        </View>
         {agency?.city ? (
           <View style={styles.cityPill}>
-            <Ionicons name="location-outline" size={12} color={theme.colors.muted} />
+            <Ionicons name="location-outline" size={12} color="#CBD5E1" />
             <Text style={styles.cityText} numberOfLines={1}>
               {agency.city}
             </Text>
@@ -95,9 +102,9 @@ export default function AgencyHeader({
 
 const styles = StyleSheet.create({
   headerContainer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.navy || '#0B192C',
     borderBottomWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: '#1E293B',
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'ios' ? 8 : 12,
     paddingBottom: 12,
@@ -126,27 +133,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   brandTitle: {
-    color: theme.colors.ink,
+    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
     letterSpacing: -0.2
   },
   agencyTag: {
-    backgroundColor: theme.colors.primaryGlow,
-    borderColor: 'rgba(8, 169, 245, 0.4)',
+    backgroundColor: 'rgba(14, 165, 233, 0.2)',
+    borderColor: 'rgba(14, 165, 233, 0.45)',
     borderWidth: 1,
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: 4
   },
   agencyTagText: {
-    color: theme.colors.primary,
+    color: '#7DD3FC',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.5
   },
   agencyName: {
-    color: theme.colors.textSecondary,
+    color: '#CBD5E1',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2
@@ -160,8 +167,8 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.card,
-    borderColor: theme.colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -207,23 +214,25 @@ const styles = StyleSheet.create({
   },
   statusRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8
   },
   cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    backgroundColor: theme.colors.card,
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: theme.borderRadius.sm,
-    borderColor: theme.colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
     borderWidth: 1
   },
   cityText: {
-    color: theme.colors.muted,
+    color: '#E2E8F0',
     fontSize: 11,
-    fontWeight: '600'
+    fontWeight: '600',
+    maxWidth: 160
   }
 });
