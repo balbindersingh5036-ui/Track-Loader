@@ -27,6 +27,7 @@ import notificationService from './src/services/notificationService';
 import { connectSocket, disconnectSocket, joinBookingRoom, leaveBookingRoom, subscribeToSocketEvents } from './src/services/socketService';
 import { getToken, removeToken, saveToken } from './src/utils/authStorage';
 import { getDriverBookingEligibility } from './src/utils/driverBookingEligibility.mjs';
+import { canShowNavigateRoute, openGoogleMapsRoute } from './src/utils/navigationHelper.mjs';
 import LoadBalbinLogo from './src/components/LoadBalbinLogo';
 import SplashScreen from './src/screens/splash/SplashScreen';
 import BannerCarousel from './src/components/BannerCarousel';
@@ -317,6 +318,7 @@ export default function App() {
   const [changeAgencySubmitting, setChangeAgencySubmitting] = useState(false);
   const [changeAgencyError, setChangeAgencyError] = useState('');
   const [selectedTripDetails, setSelectedTripDetails] = useState(null);
+  const [navigationError, setNavigationError] = useState('');
   const [completionWaitingMinutes, setCompletionWaitingMinutes] = useState('');
   const [completionWaitingReason, setCompletionWaitingReason] = useState('');
   const [completionActualDistanceKm, setCompletionActualDistanceKm] = useState('');
@@ -667,6 +669,26 @@ export default function App() {
       setOtpError(messageFor(verifyError));
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleNavigateRoute = async (booking) => {
+    setNavigationError('');
+    const result = await openGoogleMapsRoute(booking, {
+      linking: Linking,
+      platformOS: Platform.OS,
+      openBrowserUrl: async (url) => {
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        await Linking.openURL(url);
+      }
+    });
+    if (!result.ok) {
+      const msg = result.error || 'Unable to open Google Maps navigation.';
+      setNavigationError(msg);
+      setError(msg);
     }
   };
 
@@ -2289,10 +2311,16 @@ export default function App() {
         visible={Boolean(selectedTripDetails)}
         transparent
         animationType="slide"
-        onRequestClose={() => setSelectedTripDetails(null)}
+        onRequestClose={() => {
+          setNavigationError('');
+          setSelectedTripDetails(null);
+        }}
       >
         <Pressable
-          onPress={() => setSelectedTripDetails(null)}
+          onPress={() => {
+            setNavigationError('');
+            setSelectedTripDetails(null);
+          }}
           style={{ flex: 1, backgroundColor: '#000A', justifyContent: 'flex-end' }}
         >
           <Pressable
@@ -2399,6 +2427,36 @@ export default function App() {
                       </Text>
                     </View>
                   )}
+                  {canShowNavigateRoute(selectedTripDetails) ? (
+                    <View style={{ marginTop: 6, gap: 6 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Navigate Route"
+                        onPress={() => handleNavigateRoute(selectedTripDetails)}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                          backgroundColor: colors.primary,
+                          paddingVertical: 12,
+                          paddingHorizontal: 16,
+                          borderRadius: 10,
+                          opacity: pressed ? 0.9 : 1
+                        })}
+                      >
+                        <Ionicons name="navigate" size={18} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                          Navigate Route
+                        </Text>
+                      </Pressable>
+                      {navigationError ? (
+                        <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '600' }}>
+                          {navigationError}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
 
                 {/* Customer Details */}
