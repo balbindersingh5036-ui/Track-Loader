@@ -45,7 +45,6 @@ import {
   START_OTP_TTL_MS,
   verifyStartOtpHash
 } from "../utils/tripStartOtp.js";
-import { vehicleServesRoute } from "../services/vehicleCategoryService.js";
 import {
   calculateFinalPricingSnapshot,
   getVerifiedOnlineNetPaid,
@@ -246,11 +245,6 @@ export const createBooking = async (req, res) => {
     const canDispatchWithVehicle = async (candidate) => {
       if (!candidate?.isActive || !candidate.isAvailable) return false;
       if (vehicleType && candidate.vehicleType !== vehicleType) return false;
-      if (
-        resolvedServiceCategory !== SERVICE_CATEGORIES.TRUCK &&
-        resolvedServiceCategory !== SERVICE_CATEGORIES.GOODS_TRANSPORT &&
-        !vehicleServesRoute(candidate, pickup.address, drop.address)
-      ) return false;
       const driver = candidate.driver;
       if (!driver) return false;
       const isRoleDriver = await isActualDriverProfile(driver);
@@ -306,10 +300,9 @@ export const createBooking = async (req, res) => {
         resolvedServiceCategory !== SERVICE_CATEGORIES.GOODS_TRANSPORT &&
         (!vehicleDoc.isActive ||
           !vehicleDoc.isAvailable ||
-          !isVehicleEligibleForBookings(vehicleDoc) ||
-          !vehicleServesRoute(vehicleDoc, pickup.address, drop.address))
+          !isVehicleEligibleForBookings(vehicleDoc))
       ) {
-        return errorResponse(res, "Selected vehicle is not approved, available, and serving this route", 409);
+        return errorResponse(res, "Selected vehicle is not approved or available", 409);
       }
 
       const isSelectedUsable = vehicleDoc.isActive && vehicleDoc.isAvailable;

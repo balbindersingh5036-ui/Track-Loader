@@ -22,7 +22,6 @@ import {
   VEHICLE_TYPES_BY_CATEGORY
 } from "../utils/vehicleCategories.js";
 import { isSettingEnabled } from "../services/systemSettingService.js";
-import { vehicleServesRoute } from "../services/vehicleCategoryService.js";
 
 const vehicleTypes = VEHICLE_TYPES;
 const serviceCategories = Object.values(SERVICE_CATEGORIES);
@@ -451,12 +450,6 @@ export const getVehicles = async (req, res) => {
       .lean();
     const approvedCategoryVehicles = vehicles.filter((vehicle) => {
       const category = vehicle.serviceCategory || SERVICE_CATEGORIES.TRUCK;
-      if (
-        category !== SERVICE_CATEGORIES.TRUCK &&
-        pickupAddress !== undefined &&
-        dropAddress !== undefined &&
-        !vehicleServesRoute(vehicle, pickupAddress, dropAddress)
-      ) return false;
       if (category === SERVICE_CATEGORIES.TRUCK) {
         return true;
       }

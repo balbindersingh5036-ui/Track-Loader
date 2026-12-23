@@ -73,53 +73,46 @@ const makeTataSedan = (overrides = {}) => ({
   ...overrides
 });
 
-test("GET /api/vehicles includes in-route TAXI and excludes out-of-route TAXI", async (t) => {
-  const tata = makeTataSedan();
-  tata.driver.agency = tata.agency;
-
+test("GET /api/vehicles returns approved available Tata Sedan for any intercity route", async (t) => {
   t.mock.method(SystemSetting, "findOne", async () => ({ value: true }));
-  t.mock.method(Vehicle, "find", () => mockQuery([tata]));
+  t.mock.method(Vehicle, "find", () => {
+    const tata = makeTataSedan({ serviceAreas: ["Jammu"] });
+    tata.driver.agency = tata.agency;
+    return mockQuery([tata]);
+  });
 
-  // In-route request (Jammu -> Jammu)
-  const inRouteRes = createResponse();
-  await getVehicles({
-    query: {
-      serviceCategory: "TAXI",
-      vehicleType: "sedan",
-      pickupAddress: "Jammu Railway Station, Jammu",
-      dropAddress: "Gandhi Nagar, Jammu"
-    }
-  }, inRouteRes);
+  const routes = [
+    ["Lucknow, Uttar Pradesh", "New Delhi, Delhi"],
+    ["Jammu, Jammu and Kashmir", "Prayagraj, Uttar Pradesh"],
+    ["Delhi", "Mumbai, Maharashtra"],
+    ["Prayagraj, Uttar Pradesh", "Lucknow, Uttar Pradesh"]
+  ];
 
-  assert.equal(inRouteRes.statusCode, 200);
-  assert.equal(inRouteRes.body.data.vehicles.length, 1);
+  for (const [pickupAddress, dropAddress] of routes) {
+    const res = createResponse();
+    await getVehicles({
+      query: {
+        serviceCategory: "TAXI",
+        vehicleType: "sedan",
+        pickupAddress,
+        dropAddress
+      }
+    }, res);
 
-  // Out-of-route request (Delhi -> Noida)
-  const outRouteRes = createResponse();
-  await getVehicles({
-    query: {
-      serviceCategory: "TAXI",
-      vehicleType: "sedan",
-      pickupAddress: "Connaught Place, New Delhi",
-      dropAddress: "Sector 18, Noida"
-    }
-  }, outRouteRes);
-
-  assert.equal(outRouteRes.statusCode, 200);
-  assert.equal(outRouteRes.body.data.vehicles.length, 0);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.vehicles.length, 1, `Expected Tata Sedan for ${pickupAddress} -> ${dropAddress}`);
+  }
 });
 
-test("Instant TAXI booking succeeds for approved, available, in-route vehicle", async (t) => {
+test("Instant TAXI booking succeeds for intercity routes (Lucknow -> Delhi, Jammu -> Prayagraj)", async (t) => {
   const customerId = new mongoose.Types.ObjectId();
-  const tata = makeTataSedan();
-  tata.driver.agency = tata.agency;
 
   clearRouteCache();
   clearFareCache();
   t.mock.method(globalThis, "fetch", async () => ({
     ok: true,
     json: async () => ({
-      routes: [{ summary: { distance: 8500, duration: 900 }, geometry: "" }]
+      routes: [{ summary: { distance: 500000, duration: 28800 }, geometry: "" }]
     })
   }));
   t.mock.method(SystemSetting, "findOne", async () => ({ value: true }));
@@ -131,11 +124,129 @@ test("Instant TAXI booking succeeds for approved, available, in-route vehicle", 
       minimumFare: 100
     })
   }));
-  t.mock.method(Vehicle, "findById", () => mockQuery(tata));
-  t.mock.method(Vehicle, "findOneAndUpdate", async (filter) => ({
-    _id: filter._id,
-    isAvailable: false
+  t.mock.method(Booking, "findOne", async () => null);
+  t.mock.method(Booking, "exists", async () => null);
+  t.mock.method(Booking.prototype, "save", async function () {
+    return this;
+  });
+  t.mock.method(Notification.prototype, "save", async function () {
+    return this;
+  });
+  t.mock.method(User, "find", async () => []);
+
+  const intercityRoutes = [
+    {
+      pickup: { address: "Hazratganj, Lucknow", latitude: 26.8467, longitude: 80.9462 },
+      drop: { address: "Connaught Place, New Delhi", latitude: 28.6315, longitude: 77.2167 }
+    },
+    {
+      pickup: { address: "Jammu Railway Station, Jammu", latitude: 32.7066, longitude: 74.8805 },
+      drop: { address: "Civil Lines, Prayagraj", latitude: 25.4358, longitude: 81.8463 }
+    }
+  ];
+
+  for (const route of intercityRoutes) {
+    const tata = makeTataSedan({ serviceAreas: ["Jammu"] });
+    tata.driver.agency = tata.agency;
+    t.mock.method(Vehicle, "findById", () => mockQuery(tata));
+    t.mock.method(Vehicle, "findOneAndUpdate", async (filter) => ({
+      _id: filter._id,
+      isAvailable: false
+    }));
+
+    const res = createResponse();
+    await createBooking({
+      user: { _id: customerId },
+      body: {
+        pickup: route.pickup,
+        drop: route.drop,
+        vehicleType: "sedan",
+        serviceCategory: SERVICE_CATEGORIES.TAXI,
+        vehicle: tata._id.toString(),
+        passengerCount: 2,
+        weight: { value: 0, unit: "kg" },
+        preferredPickupDate: "2026-12-23",
+        preferredPickupTime: "23:55",
+        bookingMode: "instant",
+        paymentMethod: "COD"
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+    assert.equal(res.body.success, true);
+  }
+});
+
+test("Instant TAXI booking still rejects unapproved, inactive, and unavailable vehicles with 409", async (t) => {
+  const customerId = new mongoose.Types.ObjectId();
+  t.mock.method(SystemSetting, "findOne", async () => ({ value: true }));
+
+  const cases = [
+    {
+      name: "unapproved",
+      vehicle: makeTataSedan({
+        documents: {
+          registration: { status: "pending" },
+          insurance: { status: "approved" }
+        }
+      })
+    },
+    {
+      name: "inactive",
+      vehicle: makeTataSedan({ isActive: false })
+    },
+    {
+      name: "unavailable",
+      vehicle: makeTataSedan({ isAvailable: false })
+    }
+  ];
+
+  for (const tc of cases) {
+    tc.vehicle.driver.agency = tc.vehicle.agency;
+    t.mock.method(Vehicle, "findById", () => mockQuery(tc.vehicle));
+
+    const res = createResponse();
+    await createBooking({
+      user: { _id: customerId },
+      body: {
+        pickup: { address: "Lucknow, Uttar Pradesh", latitude: 26.8467, longitude: 80.9462 },
+        drop: { address: "Connaught Place, New Delhi", latitude: 28.6315, longitude: 77.2167 },
+        vehicleType: "sedan",
+        serviceCategory: SERVICE_CATEGORIES.TAXI,
+        vehicle: tc.vehicle._id.toString(),
+        passengerCount: 1,
+        weight: { value: 0, unit: "kg" },
+        preferredPickupDate: "2026-12-23",
+        preferredPickupTime: "23:55",
+        bookingMode: "instant",
+        paymentMethod: "COD"
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 409, `${tc.name} should return 409`);
+    assert.match(res.body.message, /Selected vehicle is not approved or available/);
+  }
+});
+
+test("Passenger seating capacity restriction remains enforced during driver dispatch", async (t) => {
+  const customerId = new mongoose.Types.ObjectId();
+  const tata = makeTataSedan({ seatingCapacity: 4 });
+  tata.driver.agency = tata.agency;
+
+  clearRouteCache();
+  clearFareCache();
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    json: async () => ({
+      routes: [{ summary: { distance: 120000, duration: 7200 }, geometry: "" }]
+    })
   }));
+  t.mock.method(SystemSetting, "findOne", async () => ({ value: true }));
+  t.mock.method(Fare, "findOne", () => ({
+    lean: async () => ({ baseFare: 100, includedDistanceKm: 5, perKmRate: 20, minimumFare: 100 })
+  }));
+  t.mock.method(Vehicle, "findById", () => mockQuery(tata));
+  t.mock.method(Vehicle, "find", () => mockQuery([]));
   t.mock.method(Booking, "findOne", async () => null);
   t.mock.method(Booking, "exists", async () => null);
   t.mock.method(Booking.prototype, "save", async function () {
@@ -150,76 +261,20 @@ test("Instant TAXI booking succeeds for approved, available, in-route vehicle", 
   await createBooking({
     user: { _id: customerId },
     body: {
-      pickup: { address: "Jammu Railway Station, Jammu", latitude: 32.7066, longitude: 74.8805 },
-      drop: { address: "Gandhi Nagar, Jammu", latitude: 32.7001, longitude: 74.8590 },
+      pickup: { address: "Prayagraj, Uttar Pradesh", latitude: 25.4358, longitude: 81.8463 },
+      drop: { address: "Lucknow, Uttar Pradesh", latitude: 26.8467, longitude: 80.9462 },
       vehicleType: "sedan",
       serviceCategory: SERVICE_CATEGORIES.TAXI,
       vehicle: tata._id.toString(),
-      passengerCount: 2,
+      passengerCount: 6,
       weight: { value: 0, unit: "kg" },
       preferredPickupDate: "2026-12-23",
-      preferredPickupTime: "23:30",
+      preferredPickupTime: "23:55",
       bookingMode: "instant",
       paymentMethod: "COD"
     }
   }, res);
 
-  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
-  assert.equal(res.body.success, true);
-});
-
-test("Instant TAXI booking rejects unapproved, unavailable, and out-of-route vehicles with 409", async (t) => {
-  const customerId = new mongoose.Types.ObjectId();
-  t.mock.method(SystemSetting, "findOne", async () => ({ value: true }));
-
-  const cases = [
-    {
-      name: "out-of-route",
-      vehicle: makeTataSedan({ serviceAreas: ["Jammu"] }),
-      pickup: { address: "Connaught Place, New Delhi", latitude: 28.63, longitude: 77.21 },
-      drop: { address: "Sector 18, Noida", latitude: 28.57, longitude: 77.32 }
-    },
-    {
-      name: "unapproved",
-      vehicle: makeTataSedan({
-        documents: {
-          registration: { status: "pending" },
-          insurance: { status: "approved" }
-        }
-      }),
-      pickup: { address: "Jammu Railway Station, Jammu", latitude: 32.7066, longitude: 74.8805 },
-      drop: { address: "Gandhi Nagar, Jammu", latitude: 32.7001, longitude: 74.8590 }
-    },
-    {
-      name: "unavailable",
-      vehicle: makeTataSedan({ isAvailable: false }),
-      pickup: { address: "Jammu Railway Station, Jammu", latitude: 32.7066, longitude: 74.8805 },
-      drop: { address: "Gandhi Nagar, Jammu", latitude: 32.7001, longitude: 74.8590 }
-    }
-  ];
-
-  for (const tc of cases) {
-    tc.vehicle.driver.agency = tc.vehicle.agency;
-    t.mock.method(Vehicle, "findById", () => mockQuery(tc.vehicle));
-
-    const res = createResponse();
-    await createBooking({
-      user: { _id: customerId },
-      body: {
-        pickup: tc.pickup,
-        drop: tc.drop,
-        vehicleType: "sedan",
-        serviceCategory: SERVICE_CATEGORIES.TAXI,
-        vehicle: tc.vehicle._id.toString(),
-        passengerCount: 1,
-        preferredPickupDate: "2026-12-23",
-        preferredPickupTime: "23:30",
-        bookingMode: "instant",
-        paymentMethod: "COD"
-      }
-    }, res);
-
-    assert.equal(res.statusCode, 409, `${tc.name} should return 409`);
-    assert.match(res.body.message, /Selected vehicle is not approved, available, and serving this route/);
-  }
+  assert.equal(res.statusCode, 409, JSON.stringify(res.body));
+  assert.equal(res.body.success, false);
 });
