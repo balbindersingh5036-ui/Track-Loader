@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
 
@@ -43,6 +44,7 @@ export default function AgencyBottomNav({
   pendingBookingsCount = 0,
   moreBadgeCount = 0
 }) {
+  const insets = useSafeAreaInsets();
   const getBadgeCount = (tabId) => {
     if (tabId === 'Drivers') return driverRequestsCount;
     if (tabId === 'Bookings') return pendingBookingsCount;
@@ -55,7 +57,7 @@ export default function AgencyBottomNav({
     ['Earnings', 'ProfileKyc', 'Notifications', 'Support'].includes(activeTab);
 
   return (
-    <View style={styles.navBar}>
+    <View style={[styles.navBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {MAIN_TABS.map((tab) => {
         const isActive = tab.id === 'More' ? isMoreActive : activeTab === tab.id;
         const badge = getBadgeCount(tab.id);
@@ -108,17 +110,12 @@ export default function AgencyBottomNav({
 
 const styles = StyleSheet.create({
   navBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
     borderColor: theme.colors.border,
     flexDirection: 'row',
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
-    zIndex: 100,
+    paddingBottom: 10,
     elevation: 8,
     ...(Platform.OS === 'web'
       ? { boxShadow: '0px -3px 10px rgba(0, 0, 0, 0.3)' }

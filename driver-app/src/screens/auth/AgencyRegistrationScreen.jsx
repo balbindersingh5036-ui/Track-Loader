@@ -4,12 +4,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
   View
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import authService from '../../services/authService';
 import agencyService from '../../services/agencyService';
@@ -164,7 +164,7 @@ export default function AgencyRegistrationScreen({ onCancel, onRegistered }) {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
           <View style={{ backgroundColor: colors.surface, padding: 20, borderRadius: 16, gap: 14, borderColor: colors.border, borderWidth: 1 }}>
