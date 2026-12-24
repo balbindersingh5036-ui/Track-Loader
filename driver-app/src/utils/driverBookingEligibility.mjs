@@ -3,7 +3,7 @@ const requiredDocuments = [
   { key: "drivingLicense", label: "Driving Licence" }
 ];
 
-export const getDriverBookingEligibility = (driver, vehicles = []) => {
+export const getDriverBookingEligibility = (driver, vehicles) => {
   if (!driver) {
     return {
       eligible: false,
@@ -76,20 +76,55 @@ export const getDriverBookingEligibility = (driver, vehicles = []) => {
     };
   }
 
-  // Vehicle assignment check
-  if (Array.isArray(vehicles) && vehicles.length > 0) {
-    const eligibleVehicles = vehicles.filter((v) => {
-      if (!v || !v.isActive || !v.isAvailable) return false;
+  // Vehicle assignment check (performed whenever vehicles array is supplied or present on driver)
+  if (vehicles !== undefined || Array.isArray(driver?.vehicles)) {
+    const resolvedVehicles = Array.isArray(vehicles)
+      ? vehicles
+      : (Array.isArray(driver?.vehicles) ? driver.vehicles : []);
+
+    if (resolvedVehicles.length === 0) {
+      return {
+        eligible: false,
+        title: "Vehicle Assignment Required",
+        message: "No vehicle is assigned to your driver account yet. Ask your agency or support to assign an approved vehicle before going online."
+      };
+    }
+
+    const activeVehicles = resolvedVehicles.filter((v) => v && v.isActive);
+    if (activeVehicles.length === 0) {
+      return {
+        eligible: false,
+        title: "Assigned Vehicle Inactive",
+        message: "Your assigned vehicle is currently inactive. Contact your agency or support to activate it."
+      };
+    }
+
+    const availableVehicles = activeVehicles.filter((v) => v.isAvailable);
+    if (availableVehicles.length === 0) {
+      return {
+        eligible: false,
+        title: "Assigned Vehicle Unavailable",
+        message: "Your assigned vehicle is currently marked unavailable or assigned to an active trip."
+      };
+    }
+
+    const eligibleVehicles = availableVehicles.filter((v) => {
       const rcOk = v.documents?.registration?.status === "approved";
       const insOk = v.documents?.insurance?.status === "approved";
       return rcOk && insOk;
     });
 
     if (eligibleVehicles.length === 0) {
+      const sample = availableVehicles[0];
+      const rcStatus = sample?.documents?.registration?.status || "not_uploaded";
+      const insStatus = sample?.documents?.insurance?.status || "not_uploaded";
+      const missing = [];
+      if (rcStatus !== "approved") missing.push(`Registration (RC) is ${rcStatus.replace(/_/g, " ")}`);
+      if (insStatus !== "approved") missing.push(`Insurance is ${insStatus.replace(/_/g, " ")}`);
       return {
         eligible: false,
-        title: "Vehicle Assignment Pending",
-        message: "An active and available vehicle with approved RC and insurance documents must be assigned before dispatch."
+        title: "Vehicle Documents Pending",
+        message: `Vehicle ${sample?.vehicleNumber || ""} requires document approval: ${missing.join(" and ")}.`.trim()
       };
     }
   }

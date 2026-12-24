@@ -3,8 +3,8 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
+  StatusBar,
   Text,
   TextInput,
   View,
@@ -15,8 +15,15 @@ import {
   Modal,
   Linking
 } from 'react-native';
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  initialWindowMetrics,
+  useSafeAreaInsets
+} from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import api, { setAuthenticationExpiredHandler } from './src/services/api';
 import authService from './src/services/authService';
 import agencyService from './src/services/agencyService';
@@ -36,7 +43,11 @@ import AgencyRegistrationScreen from './src/screens/auth/AgencyRegistrationScree
 import AgencyOwnerDashboard from './src/screens/agency/AgencyOwnerDashboard';
 import DriverKycSection from './src/components/DriverKycSection';
 import DriverProfileAvatar from './src/components/DriverProfileAvatar';
+import { resolveDriverDisplayName, getDriverInitials } from './src/utils/driverProfileHelper.mjs';
 import { validateLoginIdentifier, buildLoginPayload } from './src/utils/authValidation';
+import { LanguageProvider, useLanguage } from './src/store/LanguageContext';
+import { ThemeProvider, useAppTheme } from './src/store/ThemeContext';
+import LanguageThemeCard from './src/components/LanguageThemeCard';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -171,7 +182,8 @@ function Login({ onLogin, onRetry, onRegister, onAgencyRegister, initialError, i
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 24 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 24 }} edges={['top', 'bottom', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.bg} />
       <View style={{ backgroundColor: colors.surface, padding: 24, borderRadius: 16, gap: 16, borderColor: colors.border, borderWidth: 1 }}>
         <LoadBalbinLogo width={180} height={50} style={{ alignSelf: 'center', marginBottom: 16 }} />
         <Text style={{ fontSize: 24, fontWeight: '800', color: colors.ink }}>Sign in</Text>
@@ -276,7 +288,10 @@ const inputStyle = {
   fontSize: 16
 };
 
-export default function App() {
+function DriverAppContent() {
+  const insets = useSafeAreaInsets();
+  const { colors: themeColors, statusBarStyle } = useAppTheme();
+  const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [showDriverRegistration, setShowDriverRegistration] = useState(false);
   const [showAgencyRegistration, setShowAgencyRegistration] = useState(false);
@@ -319,6 +334,7 @@ export default function App() {
   const [changeAgencyError, setChangeAgencyError] = useState('');
   const [selectedTripDetails, setSelectedTripDetails] = useState(null);
   const [navigationError, setNavigationError] = useState('');
+  const [navigationLoading, setNavigationLoading] = useState(false);
   const [completionWaitingMinutes, setCompletionWaitingMinutes] = useState('');
   const [completionWaitingReason, setCompletionWaitingReason] = useState('');
   const [completionActualDistanceKm, setCompletionActualDistanceKm] = useState('');
@@ -385,7 +401,7 @@ export default function App() {
       if (!currentDriver?._id) throw new Error('The authenticated Driver profile was not returned by the service.');
       setDriver(currentDriver);
       setProfile(currentDriver);
-      setBookingEligibility(getDriverBookingEligibility(currentDriver));
+      setBookingEligibility(getDriverBookingEligibility(currentDriver, currentDriver?.vehicles || []));
       setAgencyProfile(null);
       setActiveTab('Home');
     } else if (currentUser?.role === 'agency') {
@@ -463,12 +479,12 @@ export default function App() {
         setBookingEligibility(null);
         const driverResponse = await driverService.getProfile();
         const freshDriver = driverResponse.data?.data?.driver || null;
-        const eligibility = getDriverBookingEligibility(freshDriver);
+        const eligibility = getDriverBookingEligibility(freshDriver, freshDriver?.vehicles || []);
         setDriver(freshDriver);
         setBookingEligibility(eligibility);
         setProfile((current) => current && freshDriver
           ? { ...current, ...freshDriver }
-          : current);
+          : (freshDriver || current));
 
         if (activeTab === 'Home') {
           const [summaryResponse, tripsResponse] = await Promise.all([
@@ -501,7 +517,7 @@ export default function App() {
         const driverResponse = await driverService.getProfile();
         const driverProfile = driverResponse.data?.data?.driver || null;
         setDriver(driverProfile);
-        setBookingEligibility(getDriverBookingEligibility(driverProfile));
+        setBookingEligibility(getDriverBookingEligibility(driverProfile, driverProfile?.vehicles || []));
         setProfile(driverProfile);
         fetchRatings();
       }
@@ -552,6 +568,36 @@ export default function App() {
     activeBookingIds.forEach((bookingId) => joinBookingRoom(bookingId));
     return () => activeBookingIds.forEach((bookingId) => leaveBookingRoom(bookingId));
   }, [activeTab, trips]);
+
+  const driverNameDisplay = resolveDriverDisplayName({
+    driver,
+    profile,
+    user,
+    fallback: t('driver.roleSubtitle')
+  });
+  const driverInitials = getDriverInitials(driverNameDisplay, 'DP');
+
+  useEffect(() => {
+    if (typeof __DEV__ !== 'undefined' && __DEV__ && user?.role === 'driver') {
+      const nameSource = profile?.fullName
+        ? 'profile.fullName'
+        : driver?.fullName
+        ? 'driver.fullName'
+        : profile?.user?.name
+        ? 'profile.user.name'
+        : driver?.user?.name
+        ? 'driver.user.name'
+        : user?.name
+        ? 'user.name'
+        : 'fallback';
+      console.debug('[DriverHeaderDebug]', {
+        driverLoaded: Boolean(driver?._id),
+        profileLoaded: Boolean(profile?._id),
+        nameSource,
+        isDisplayNameEmpty: !driverNameDisplay || !driverNameDisplay.trim()
+      });
+    }
+  }, [driver, profile, user, driverNameDisplay]);
 
   const runAction = async (action, booking, actionData = {}) => {
     if (actionLoadingId) return false;
@@ -673,22 +719,29 @@ export default function App() {
   };
 
   const handleNavigateRoute = async (booking) => {
+    if (navigationLoading) return;
     setNavigationError('');
-    const result = await openGoogleMapsRoute(booking, {
-      linking: Linking,
-      platformOS: Platform.OS,
-      openBrowserUrl: async (url) => {
-        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.open === 'function') {
-          window.open(url, '_blank', 'noopener,noreferrer');
-          return;
+    setNavigationLoading(true);
+    try {
+      const result = await openGoogleMapsRoute(booking, {
+        locationApi: Location,
+        linking: Linking,
+        platformOS: Platform.OS,
+        openBrowserUrl: async (url) => {
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.open === 'function') {
+            window.open(url, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          await Linking.openURL(url);
         }
-        await Linking.openURL(url);
+      });
+      if (!result.ok) {
+        const msg = result.error || 'Unable to open Google Maps navigation.';
+        setNavigationError(msg);
+        setError(msg);
       }
-    });
-    if (!result.ok) {
-      const msg = result.error || 'Unable to open Google Maps navigation.';
-      setNavigationError(msg);
-      setError(msg);
+    } finally {
+      setNavigationLoading(false);
     }
   };
 
@@ -702,8 +755,10 @@ export default function App() {
       const response = await driverService.updateStatus(nextState);
       setDriver((current) => ({ ...current, isOnline: response.data?.data?.isOnline }));
       setNotice(`You are now ${response.data?.data?.isOnline ? 'Online' : 'Offline'}.`);
+      setRefreshKey((key) => key + 1);
     } catch (statusError) {
       setError(messageFor(statusError));
+      setRefreshKey((key) => key + 1);
     } finally {
       setOnlineLoading(false);
     }
@@ -1083,7 +1138,6 @@ export default function App() {
     );
   }
 
-  const driverNameDisplay = (driver?.fullName || user?.name || "DRIVER").toUpperCase();
   const hasVehicle = profile?.vehicles && profile.vehicles.length > 0;
   const hasAgency = Boolean(profile?.agency);
   const profilePhotoUri = profile?.user?.profileImage
@@ -1126,14 +1180,15 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.surface }} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle={statusBarStyle} backgroundColor={themeColors.surface} />
       {/* LIGHT-THEME HEADER */}
       <View style={{
-        backgroundColor: colors.surface,
+        backgroundColor: themeColors.surface,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderBottomWidth: 1,
-        borderBottomColor: colors.border,
+        borderBottomColor: themeColors.border,
         gap: 8,
         width: '100%'
       }}>
@@ -1141,22 +1196,23 @@ export default function App() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
             <DriverProfileAvatar
               imageUri={profilePhotoUri}
+              initials={driverInitials}
               size={44}
-              colors={colors}
-              iconColor={colors.primary}
+              colors={themeColors}
+              iconColor={themeColors.primary}
               onPress={openProfilePhotoModal}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Text style={[bodyText, { fontSize: 15, fontWeight: '800' }]} numberOfLines={1}>{driverNameDisplay}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+                <Text style={[bodyText, { color: themeColors.text || themeColors.ink || colors.ink, fontSize: 15, fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>{driverNameDisplay}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, flexShrink: 0 }}>
                   <Ionicons name="star" size={11} color="#D97706" />
                   <Text style={{ color: '#92400E', fontSize: 11, fontWeight: '800' }}>
                     {driver?.rating ? Number(driver.rating).toFixed(1) : '5.0'}
                   </Text>
                 </View>
               </View>
-              <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 1 }}>Driver Partner</Text>
+              <Text style={{ color: themeColors.muted, fontSize: 11, fontWeight: '600', marginTop: 1 }}>{t('driver.roleSubtitle')}</Text>
             </View>
           </View>
 
@@ -1202,10 +1258,11 @@ export default function App() {
 
       {/* CONTENT */}
       <ScrollView
+        style={{ flex: 1, backgroundColor: themeColors.bg }}
         nestedScrollEnabled={true}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 84, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={themeColors.primary} />}
       >
         {error ? (
           <View style={{ padding: 10, backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: 8, gap: 8 }}>
@@ -1392,26 +1449,26 @@ export default function App() {
 
               return (
                 <View style={{ marginTop: 12 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <Text style={[sectionTitle, { color: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal }]}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+                    <Text style={[sectionTitle, { flexShrink: 1, color: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal }]}>
                       {isInProgress && isTripCompleted
                         ? 'TRIP COMPLETED · COLLECT CASH'
                         : isInProgress
                           ? 'ACTIVE TRIP IN PROGRESS'
                           : 'TRIP ACCEPTED · READY TO START'}
                     </Text>
-                    <Pressable onPress={() => setSelectedTripDetails(activeTrip)}>
+                    <Pressable onPress={() => setSelectedTripDetails(activeTrip)} style={{ flexShrink: 0 }}>
                       <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>View Details ›</Text>
                     </Pressable>
                   </View>
 
                   <View style={[cardStyle, { borderColor: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal, borderWidth: 1.5, padding: 16 }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ color: colors.teal, fontWeight: '800', fontSize: 14 }}>#{activeTrip.bookingId}</Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, flexShrink: 1, minWidth: 0 }}>
+                        <Text style={{ color: colors.teal, fontWeight: '800', fontSize: 14, flexShrink: 1 }}>#{activeTrip.bookingId}</Text>
                         <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 16 }}>₹{activeTrip.finalFare || activeTrip.estimatedFare || 0}</Text>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, maxWidth: '100%', flexShrink: 1 }}>
                         {isInProgress && activeTrip.startedAt ? (
                           <View style={{
                             flexDirection: 'row',
@@ -1420,7 +1477,8 @@ export default function App() {
                             backgroundColor: 'rgba(20, 184, 166, 0.14)',
                             paddingHorizontal: 8,
                             paddingVertical: 3,
-                            borderRadius: 6
+                            borderRadius: 6,
+                            flexShrink: 0
                           }}>
                             <Ionicons name="time-outline" size={11} color={colors.teal} />
                             <Text style={{ color: colors.teal, fontSize: 10, fontWeight: '800' }}>
@@ -1435,13 +1493,16 @@ export default function App() {
                           backgroundColor: isTripCompleted ? 'rgba(245, 158, 11, 0.16)' : isInProgress ? 'rgba(255, 122, 0, 0.15)' : 'rgba(20, 184, 166, 0.15)',
                           paddingHorizontal: 8,
                           paddingVertical: 3,
-                          borderRadius: 6
+                          borderRadius: 6,
+                          maxWidth: '100%',
+                          flexShrink: 1
                         }}>
                           <Text style={{
                             color: isTripCompleted ? colors.warning : isInProgress ? colors.accent : colors.teal,
                             fontSize: 10,
                             fontWeight: '800',
-                            textTransform: 'uppercase'
+                            textTransform: 'uppercase',
+                            flexShrink: 1
                           }}>
                             {isInProgress && isTripCompleted ? 'PAYMENT PENDING' : isInProgress ? 'EN ROUTE' : 'ACCEPTED'}
                           </Text>
@@ -1820,69 +1881,70 @@ export default function App() {
         {activeTab === 'Profile' && (
           <>
             <View style={{ marginTop: 12, marginBottom: 8 }}>
-              <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>
-                PROFILE & SUPPORT
+              <Text style={{ color: themeColors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>
+                {t('driver.profileSupportHeading')}
               </Text>
-              <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '800' }}>Your account</Text>
+              <Text style={{ color: themeColors.ink, fontSize: 20, fontWeight: '800' }}>{t('driver.yourAccount')}</Text>
             </View>
 
-            <View style={[cardStyle, { alignItems: 'center', paddingVertical: 20 }]}>
-              <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '700', marginBottom: 6 }}>
-                Currently {driver?.isOnline ? 'Online' : 'Offline'}
+            <View style={[cardStyle, { alignItems: 'center', paddingVertical: 20, backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
+              <Text style={{ color: themeColors.ink, fontSize: 16, fontWeight: '700', marginBottom: 6 }}>
+                {driver?.isOnline ? t('driver.currentlyOnline') : t('driver.currentlyOffline')}
               </Text>
               {driver?.approvalStatus !== 'approved' ? (
-                <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12, textAlign: 'center' }}>
+                <Text style={{ color: themeColors.muted, fontSize: 12, marginBottom: 12, textAlign: 'center' }}>
                   Going online is disabled until Super Admin approves your account.
                 </Text>
               ) : null}
               <ActionButton
                 style={{
                   width: '100%',
-                  backgroundColor: driver?.isOnline ? 'transparent' : (driver?.approvalStatus === 'approved' ? colors.primary : colors.surface),
-                  borderColor: driver?.isOnline ? colors.border : (driver?.approvalStatus === 'approved' ? colors.primary : colors.border)
+                  backgroundColor: driver?.isOnline ? 'transparent' : (driver?.approvalStatus === 'approved' ? themeColors.primary : themeColors.surfaceAlt),
+                  borderColor: driver?.isOnline ? themeColors.border : (driver?.approvalStatus === 'approved' ? themeColors.primary : themeColors.border)
                 }}
                 disabled={driver?.approvalStatus !== 'approved' || onlineLoading}
-                label={onlineLoading ? 'Updating…' : (driver?.isOnline ? 'Go Offline' : 'Go Online')}
+                label={onlineLoading ? t('common.processing') : (driver?.isOnline ? t('driver.goOffline') : t('driver.goOnline'))}
                 secondary={driver?.isOnline || driver?.approvalStatus !== 'approved'}
                 onPress={toggleOnline}
               />
             </View>
 
             {profile ? (
-              <View style={cardStyle}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 16, marginBottom: 16 }}>
+              <View style={[cardStyle, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: themeColors.border, paddingBottom: 16, marginBottom: 16 }}>
                   <DriverProfileAvatar
                     imageUri={profilePhotoUri}
+                    initials={driverInitials}
                     size={60}
-                    colors={colors}
+                    colors={themeColors}
                     onPress={openProfilePhotoModal}
                     editable
                   />
-                  <View>
-                    <Text style={[bodyText, { fontSize: 18 }]}>{driverNameDisplay}</Text>
-                    <Text style={mutedText}>{profile.phone || profile.user?.phone || user.phone}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[bodyText, { color: themeColors.text, fontSize: 18 }]} numberOfLines={1}>{driverNameDisplay}</Text>
+                    <Text style={[mutedText, { color: themeColors.muted }]}>{profile.phone || profile.user?.phone || user.phone}</Text>
                   </View>
                 </View>
-                <Text style={[labelStyle, { textTransform: 'none' }]}>Email: <Text style={bodyText}>{profile.email || profile.user?.email || user.email || '—'}</Text></Text>
+                <Text style={[labelStyle, { color: themeColors.muted, textTransform: 'none' }]}>Email: <Text style={[bodyText, { color: themeColors.ink }]}>{profile.email || profile.user?.email || user.email || '—'}</Text></Text>
                 {/* Agency Affiliation Details */}
                 {profile.agency ? (
-                  <View style={{ marginTop: 16, padding: 12, backgroundColor: colors.card2, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}>
-                    <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.1, textTransform: 'uppercase', marginBottom: 4 }}>
+                  <View style={{ marginTop: 16, padding: 12, backgroundColor: themeColors.card2, borderRadius: 10, borderWidth: 1, borderColor: themeColors.border }}>
+                    <Text style={{ color: themeColors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.1, textTransform: 'uppercase', marginBottom: 4 }}>
                       AFFILIATED FLEET AGENCY
                     </Text>
-                    <Text style={[bodyText, { fontSize: 15, fontWeight: '700' }]}>{profile.agency.agencyName}</Text>
-                    <Text style={mutedText}>Phone: {profile.agency.phone || '—'}</Text>
-                    <Text style={mutedText}>Location: {profile.agency.city || profile.agency.address || '—'}</Text>
+                    <Text style={[bodyText, { color: themeColors.ink, fontSize: 15, fontWeight: '700' }]}>{profile.agency.agencyName}</Text>
+                    <Text style={[mutedText, { color: themeColors.muted }]}>Phone: {profile.agency.phone || '—'}</Text>
+                    <Text style={[mutedText, { color: themeColors.muted }]}>Location: {profile.agency.city || profile.agency.address || '—'}</Text>
                   </View>
                 ) : (
-                  <View style={{ marginTop: 16, padding: 10, backgroundColor: colors.surface, borderRadius: 8 }}>
-                    <Text style={[mutedText, { fontSize: 12 }]}>Independent Driver (No Agency Linked)</Text>
+                  <View style={{ marginTop: 16, padding: 10, backgroundColor: themeColors.surfaceAlt, borderRadius: 8 }}>
+                    <Text style={[mutedText, { color: themeColors.muted, fontSize: 12 }]}>Independent Driver (No Agency Linked)</Text>
                   </View>
                 )}
 
                 <DriverKycSection
                   profile={profile}
-                  colors={colors}
+                  colors={themeColors}
                   onUploadDocument={requestDocumentUpload}
                   onViewDocument={viewDocument}
                   uploadDisabled={documentUploadLoading || !profile?._id}
@@ -1970,15 +2032,15 @@ export default function App() {
             ) : !loading ? <Text style={mutedText}>Driver profile unavailable.</Text> : null}
 
             {/* RATINGS & REVIEWS CARD */}
-            <View style={[cardStyle, { marginTop: 10 }]}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View>
-                  <Text style={[sectionTitle, { marginBottom: 4 }]}>CUSTOMER REVIEWS</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                    <Text style={{ color: colors.ink, fontSize: 24, fontWeight: '800' }}>
+            <View style={[cardStyle, { marginTop: 10, backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[sectionTitle, { color: themeColors.primary, marginBottom: 4 }]}>{t('driver.customerReviews')}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={{ color: themeColors.ink, fontSize: 24, fontWeight: '800' }}>
                       {driverRatingsData?.summary?.rating || driver?.rating || 5.0} ★
                     </Text>
-                    <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    <Text style={{ color: themeColors.muted, fontSize: 12 }}>
                       ({driverRatingsData?.summary?.ratingCount || driver?.ratingCount || 0} reviews · {driverRatingsData?.summary?.totalTrips || driver?.totalTrips || 0} trips)
                     </Text>
                   </View>
@@ -1989,39 +2051,42 @@ export default function App() {
                     setReviewsModalOpen(true);
                     fetchRatings();
                   }}
-                  style={{ backgroundColor: 'rgba(8, 169, 245, 0.15)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.primary }}
+                  style={{ backgroundColor: themeColors.primarySoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: themeColors.primary, flexShrink: 0 }}
                 >
-                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>See Reviews</Text>
+                  <Text style={{ color: themeColors.primary, fontSize: 12, fontWeight: '800' }}>{t('driver.seeReviews')}</Text>
                 </Pressable>
               </View>
             </View>
 
+            {/* LANGUAGE & THEME SETTINGS */}
+            <LanguageThemeCard />
+
             {/* CUSTOMER SUPPORT */}
-            <View style={[cardStyle, { marginTop: 10 }]}>
-              <Text style={bodyText}>Customer Support & Assistance</Text>
-              <Text style={[mutedText, { marginTop: 4, marginBottom: 12, fontSize: 12 }]}>
-                Have questions about trips, cash collections, or KYC verification? Reach our 24/7 transport support desk.
+            <View style={[cardStyle, { marginTop: 10, backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
+              <Text style={[bodyText, { color: themeColors.ink }]}>{t('driver.supportTitle')}</Text>
+              <Text style={[mutedText, { marginTop: 4, marginBottom: 12, fontSize: 12, color: themeColors.muted }]}>
+                {t('driver.supportDesc')}
               </Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => Linking.openURL('tel:18001234567').catch(() => { })}
-                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingVertical: 10, borderRadius: 8 }}
+                  style={{ flex: 1, minWidth: 130, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: themeColors.surfaceAlt, borderWidth: 1, borderColor: themeColors.border, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 8 }}
                 >
-                  <Ionicons name="call-outline" size={15} color={colors.primary} />
-                  <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 12 }}>Call Helpline</Text>
+                  <Ionicons name="call-outline" size={15} color={themeColors.primary} />
+                  <Text style={{ color: themeColors.ink, fontWeight: '700', fontSize: 12 }} numberOfLines={1}>{t('driver.callHelpline')}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => Linking.openURL('mailto:help@loadbalbin.com').catch(() => { })}
-                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingVertical: 10, borderRadius: 8 }}
+                  style={{ flex: 1, minWidth: 130, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: themeColors.surfaceAlt, borderWidth: 1, borderColor: themeColors.border, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 8 }}
                 >
-                  <Ionicons name="mail-outline" size={15} color={colors.teal} />
-                  <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 12 }}>Email Support</Text>
+                  <Ionicons name="mail-outline" size={15} color={themeColors.teal} />
+                  <Text style={{ color: themeColors.ink, fontWeight: '700', fontSize: 12 }} numberOfLines={1}>{t('driver.emailSupport')}</Text>
                 </Pressable>
               </View>
             </View>
-            <ActionButton label="Sign out" secondary onPress={logout} style={{ marginTop: 8 }} />
+            <ActionButton label={t('common.signOut')} secondary onPress={logout} style={{ marginTop: 8 }} />
           </>
         )}
       </ScrollView>
@@ -2079,7 +2144,7 @@ export default function App() {
         transparent={false}
         onRequestClose={() => setShowNotificationsModal(false)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
           <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '800' }}>Notifications</Text>
             <Pressable
@@ -2332,7 +2397,8 @@ export default function App() {
               borderTopWidth: 1,
               borderTopColor: colors.border,
               maxHeight: '85%',
-              padding: 20
+              padding: 20,
+              paddingBottom: Math.max(insets.bottom, 16)
             }}
           >
             {selectedTripDetails && (
@@ -2432,6 +2498,8 @@ export default function App() {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Navigate Route"
+                        accessibilityState={{ disabled: navigationLoading, busy: navigationLoading }}
+                        disabled={navigationLoading}
                         onPress={() => handleNavigateRoute(selectedTripDetails)}
                         style={({ pressed }) => ({
                           flexDirection: 'row',
@@ -2442,12 +2510,16 @@ export default function App() {
                           paddingVertical: 12,
                           paddingHorizontal: 16,
                           borderRadius: 10,
-                          opacity: pressed ? 0.9 : 1
+                          opacity: navigationLoading ? 0.7 : (pressed ? 0.9 : 1)
                         })}
                       >
-                        <Ionicons name="navigate" size={18} color="#FFFFFF" />
+                        {navigationLoading ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <Ionicons name="navigate" size={18} color="#FFFFFF" />
+                        )}
                         <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
-                          Navigate Route
+                          {navigationLoading ? 'Fetching GPS…' : 'Navigate Route'}
                         </Text>
                       </Pressable>
                       {navigationError ? (
@@ -3010,23 +3082,18 @@ export default function App() {
         </Pressable>
       </Modal>
 
-      {/* BOTTOM NAVIGATION FIXED TO BOTTOM */}
+      {/* BOTTOM NAVIGATION */}
       <View style={{
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        zIndex: 10,
-        elevation: 10,
-        backgroundColor: colors.surface,
+        backgroundColor: themeColors.surface,
         borderTopWidth: 1,
-        borderColor: colors.border,
+        borderColor: themeColors.border,
         flexDirection: 'row',
-        paddingBottom: Platform.OS === 'ios' ? 22 : 12,
-        paddingTop: 12
+        paddingBottom: Math.max(insets.bottom, 10),
+        paddingTop: 10
       }}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
+          const tabLabel = t(`tabs.${tab.id.toLowerCase()}`);
           return (
             <Pressable
               key={tab.id}
@@ -3043,23 +3110,35 @@ export default function App() {
                 <MaterialCommunityIcons
                   name={isActive ? tab.activeIcon : tab.icon}
                   size={24}
-                  color={isActive ? colors.primary : colors.muted}
+                  color={isActive ? themeColors.primary : themeColors.muted}
                   style={{ marginBottom: 6 }}
                 />
               ) : (
                 <Ionicons
                   name={isActive ? tab.activeIcon : tab.icon}
                   size={24}
-                  color={isActive ? colors.primary : colors.muted}
+                  color={isActive ? themeColors.primary : themeColors.muted}
                   style={{ marginBottom: 6 }}
                 />
               )}
-              <Text style={{ color: isActive ? colors.primary : colors.muted, fontWeight: '700', fontSize: 10 }}>{tab.label}</Text>
+              <Text style={{ color: isActive ? themeColors.primary : themeColors.muted, fontWeight: '700', fontSize: 10 }}>{tabLabel}</Text>
             </Pressable>
           );
         })}
       </View>
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <ThemeProvider>
+        <LanguageProvider>
+          <DriverAppContent />
+        </LanguageProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -3071,12 +3150,12 @@ function BookingCard({ booking, actions = [], onAction, actionLoading, onViewDet
   return (
     <View style={cardStyle}>
       {/* HEADER ROW */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[bodyText, { fontSize: 14, color: colors.teal, fontWeight: '700' }]}>#{booking.bookingId || 'LR-REQUEST'}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, flexShrink: 1, minWidth: 0 }}>
+          <Text style={[bodyText, { fontSize: 14, color: colors.teal, fontWeight: '700', flexShrink: 1 }]}>#{booking.bookingId || 'LR-REQUEST'}</Text>
           <Text style={{ color: colors.accent, fontSize: 16, fontWeight: '800' }}>₹{booking.finalFare || booking.estimatedFare || 0}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, maxWidth: '100%', flexShrink: 1 }}>
           {isScheduled ? (
             <View style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
               <Text style={{ color: colors.warning, fontSize: 10, fontWeight: '700' }}>SCHEDULED</Text>
@@ -3086,7 +3165,7 @@ function BookingCard({ booking, actions = [], onAction, actionLoading, onViewDet
               <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '700' }}>INSTANT</Text>
             </View>
           )}
-          <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', textTransform: 'capitalize' }}>
+          <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '600', textTransform: 'capitalize', flexShrink: 1 }}>
             {booking.bookingStatus === 'pending' && (booking.assignmentStatus === 'pending_acceptance' || booking.driver)
               ? 'Awaiting your response'
               : booking.bookingStatus === 'accepted'

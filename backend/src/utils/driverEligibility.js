@@ -161,18 +161,58 @@ export const checkDriverOnlineEligibility = (driver, vehicles = [], agency = nul
     }
   }
 
-  const eligibleVehicles = (vehicles || []).filter((v) => {
-    if (!v || !v.isActive || !v.isAvailable) return false;
+  const allVehicles = Array.isArray(vehicles) ? vehicles.filter(Boolean) : [];
+  if (allVehicles.length === 0) {
+    return {
+      eligible: false,
+      message: "No vehicle is assigned to your driver account yet. Ask your agency or support to assign an approved vehicle before going online."
+    };
+  }
+
+  const agencyMatched = allVehicles.filter((v) => {
     if (driver.agency && v.agency && String(v.agency?._id || v.agency) !== String(driver.agency?._id || driver.agency)) {
       return false;
     }
-    return hasApprovedVehicleDocuments(v);
+    return true;
   });
-
-  if (eligibleVehicles.length === 0) {
+  if (agencyMatched.length === 0) {
     return {
       eligible: false,
-      message: "An active and available vehicle with approved registration and insurance documents must be assigned before going online."
+      message: "Your assigned vehicle does not belong to your current fleet agency."
+    };
+  }
+
+  const activeVehicles = agencyMatched.filter((v) => Boolean(v.isActive));
+  if (activeVehicles.length === 0) {
+    return {
+      eligible: false,
+      message: "Your assigned vehicle is currently inactive. Contact your agency or support to activate it before going online."
+    };
+  }
+
+  const availableVehicles = activeVehicles.filter((v) => Boolean(v.isAvailable));
+  if (availableVehicles.length === 0) {
+    return {
+      eligible: false,
+      message: "Your assigned vehicle is currently unavailable (assigned to an active booking or marked busy)."
+    };
+  }
+
+  const eligibleVehicles = availableVehicles.filter((v) => hasApprovedVehicleDocuments(v));
+  if (eligibleVehicles.length === 0) {
+    const sample = availableVehicles[0];
+    const rcStatus = sample?.documents?.registration?.status || "not_uploaded";
+    const insStatus = sample?.documents?.insurance?.status || "not_uploaded";
+    const missing = [];
+    if (rcStatus !== "approved") {
+      missing.push(`Registration (RC) is ${rcStatus.replace(/_/g, " ")}`);
+    }
+    if (insStatus !== "approved") {
+      missing.push(`Insurance is ${insStatus.replace(/_/g, " ")}`);
+    }
+    return {
+      eligible: false,
+      message: `Vehicle ${sample?.vehicleNumber || ""} cannot go online yet: ${missing.join(" and ")}. Both documents must be approved before going online.`.trim()
     };
   }
 

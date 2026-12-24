@@ -17,9 +17,11 @@
     "expo": "~57.0.26",
     "expo-document-picker": "~57.0.3",
     "expo-image-picker": "~57.0.21",
+    "expo-location": "~57.0.24",
     "react": "^19.2.3",
     "react-dom": "19.2.3",
     "react-native": "^0.86.3",
+    "react-native-safe-area-context": "~5.7.0",
     "react-native-web": "^0.21.2",
     "socket.io-client": "^4.8.4"
   }

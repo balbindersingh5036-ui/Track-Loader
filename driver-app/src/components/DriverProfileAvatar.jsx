@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function DriverProfileAvatar({
   imageUri,
+  initials = '',
   size,
   colors,
   iconColor = colors.muted,
@@ -27,7 +28,7 @@ export default function DriverProfileAvatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surfaceAlt || colors.card2 || colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
@@ -42,6 +43,17 @@ export default function DriverProfileAvatar({
           resizeMode="cover"
           style={{ width: size - 2, height: size - 2, borderRadius: (size - 2) / 2 }}
         />
+      ) : initials ? (
+        <Text
+          style={{
+            color: colors.primary || iconColor,
+            fontSize: Math.max(13, Math.round(size * 0.36)),
+            fontWeight: '800',
+            letterSpacing: 0.4
+          }}
+        >
+          {initials}
+        </Text>
       ) : (
         <Ionicons name="person" size={size * 0.44} color={iconColor} />
       )}

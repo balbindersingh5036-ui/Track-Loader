@@ -122,7 +122,7 @@ router.patch("/status", protect, driverOnly, async (req, res) => {
 
     if (isOnline) {
       const agency = driver.agency ? await Agency.findById(driver.agency) : null;
-      const vehicles = await Vehicle.find({ driver: driver._id, isActive: true, isAvailable: true });
+      const vehicles = await Vehicle.find({ driver: driver._id });
       const eligibility = checkDriverOnlineEligibility(driver, vehicles, agency);
       if (!eligibility.eligible) {
         return res.status(403).json({
