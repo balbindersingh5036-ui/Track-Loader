@@ -753,12 +753,33 @@ function DriverAppContent() {
     setOnlineLoading(true);
     try {
       const response = await driverService.updateStatus(nextState);
-      setDriver((current) => ({ ...current, isOnline: response.data?.data?.isOnline }));
-      setNotice(`You are now ${response.data?.data?.isOnline ? 'Online' : 'Offline'}.`);
-      setRefreshKey((key) => key + 1);
+      const nextOnline = Boolean(response.data?.data?.isOnline);
+      setDriver((current) => (current ? { ...current, isOnline: nextOnline } : current));
+      setNotice(`You are now ${nextOnline ? 'Online' : 'Offline'}.`);
+      try {
+        const profileRes = await driverService.getProfile();
+        const freshDriver = profileRes.data?.data?.driver || null;
+        if (freshDriver) {
+          setDriver(freshDriver);
+          setProfile(freshDriver);
+          setBookingEligibility(getDriverBookingEligibility(freshDriver, freshDriver?.vehicles || []));
+        }
+      } catch {
+        // Non-blocking profile sync after status change
+      }
     } catch (statusError) {
       setError(messageFor(statusError));
-      setRefreshKey((key) => key + 1);
+      try {
+        const profileRes = await driverService.getProfile();
+        const freshDriver = profileRes.data?.data?.driver || null;
+        if (freshDriver) {
+          setDriver(freshDriver);
+          setProfile(freshDriver);
+          setBookingEligibility(getDriverBookingEligibility(freshDriver, freshDriver?.vehicles || []));
+        }
+      } catch {
+        // Preserve the original statusError message
+      }
     } finally {
       setOnlineLoading(false);
     }
@@ -1220,7 +1241,7 @@ function DriverAppContent() {
             <Pressable
               accessibilityLabel="Toggle online state"
               onPress={toggleOnline}
-              disabled={driver?.approvalStatus !== 'approved' || onlineLoading}
+              disabled={onlineLoading || (!driver?.isOnline && driver?.approvalStatus !== 'approved')}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -1902,7 +1923,7 @@ function DriverAppContent() {
                   backgroundColor: driver?.isOnline ? 'transparent' : (driver?.approvalStatus === 'approved' ? themeColors.primary : themeColors.surfaceAlt),
                   borderColor: driver?.isOnline ? themeColors.border : (driver?.approvalStatus === 'approved' ? themeColors.primary : themeColors.border)
                 }}
-                disabled={driver?.approvalStatus !== 'approved' || onlineLoading}
+                disabled={onlineLoading || (!driver?.isOnline && driver?.approvalStatus !== 'approved')}
                 label={onlineLoading ? t('common.processing') : (driver?.isOnline ? t('driver.goOffline') : t('driver.goOnline'))}
                 secondary={driver?.isOnline || driver?.approvalStatus !== 'approved'}
                 onPress={toggleOnline}

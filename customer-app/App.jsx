@@ -1,8 +1,25 @@
 import React, { useEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, StatusBar } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { AuthProvider } from "./src/store/AuthContext";
+import { LanguageProvider } from "./src/store/LanguageContext";
+import { ThemeProvider, useAppTheme } from "./src/store/ThemeContext";
 import RootNavigator from "./src/navigation/RootNavigator";
+
+function CustomerAppShell() {
+  const { colors, statusBarStyle } = useAppTheme();
+
+  return (
+    <>
+      <StatusBar barStyle={statusBarStyle} backgroundColor={colors.surface} />
+      <AuthProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
+    </>
+  );
+}
 
 export default function App() {
   useEffect(() => {
@@ -35,10 +52,10 @@ export default function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <NavigationContainer>
-        <RootNavigator />
-      </NavigationContainer>
-    </AuthProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <CustomerAppShell />
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
