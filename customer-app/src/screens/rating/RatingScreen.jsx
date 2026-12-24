@@ -5,8 +5,12 @@ import ratingService from "../../services/ratingService";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { Button, Card, Field, Heading, Notice, Screen } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function RatingScreen({ navigation, route }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +18,7 @@ export default function RatingScreen({ navigation, route }) {
 
   const submit = async () => {
     if (rating < 1 || busy) {
-      if (rating < 1) setError("Please select a star rating from 1 to 5.");
+      if (rating < 1) setError(t("rating.starError"));
       return;
     }
     setBusy(true);
@@ -33,17 +37,23 @@ export default function RatingScreen({ navigation, route }) {
     }
   };
 
-  const starLabels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
+  const starLabels = [
+    t("rating.poor"),
+    t("rating.fair"),
+    t("rating.good"),
+    t("rating.veryGood"),
+    t("rating.excellent")
+  ];
 
   return (
     <Screen>
       <Heading
-        title="Rate Delivery Service"
-        subtitle="How was your experience with the driver and goods delivery?"
+        title={t("rating.title")}
+        subtitle={t("rating.subtitle")}
       />
 
       <Card style={styles.ratingCard}>
-        <Text style={styles.cardHeaderTitle}>Overall Satisfaction</Text>
+        <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("rating.overallSatisfaction")}</Text>
 
         <View style={styles.starRow}>
           {[1, 2, 3, 4, 5].map((value) => {
@@ -61,7 +71,7 @@ export default function RatingScreen({ navigation, route }) {
                 <Ionicons
                   name={isFilled ? "star" : "star-outline"}
                   size={36}
-                  color={isFilled ? "#F59E0B" : colors.textLight}
+                  color={isFilled ? "#F59E0B" : themeColors.textLight}
                 />
               </Pressable>
             );
@@ -73,18 +83,18 @@ export default function RatingScreen({ navigation, route }) {
         ) : null}
 
         <Field
-          label="Tell us about your experience (Optional)"
+          label={t("rating.feedbackLabel")}
           value={feedback}
           onChangeText={setFeedback}
           multiline
-          placeholder="e.g. Prompt arrival, polite driver, careful handling of cargo..."
-          icon={<Ionicons name="chatbox-ellipses-outline" size={18} color={colors.textMuted} />}
+          placeholder={t("rating.feedbackPlaceholder")}
+          icon={<Ionicons name="chatbox-ellipses-outline" size={18} color={themeColors.textMuted} />}
         />
 
         <Notice message={error} />
 
         <Button
-          title="Submit Rating"
+          title={t("rating.submitRating")}
           loading={busy}
           disabled={rating < 1}
           onPress={submit}

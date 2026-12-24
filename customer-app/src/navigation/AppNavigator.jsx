@@ -18,11 +18,15 @@ import NotificationScreen from "../screens/settings/NotificationScreen";
 import RatingScreen from "../screens/rating/RatingScreen";
 import FeedbackScreen from "../screens/rating/FeedbackScreen";
 import SupportScreen from "../screens/settings/SupportScreen";
-import { colors } from "../theme/theme";
+import { useAppTheme } from "../store/ThemeContext";
+import { useLanguage } from "../store/LanguageContext";
 
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
+
   return (
     <Stack.Navigator
       screenOptions={{
@@ -50,87 +54,87 @@ export default function AppNavigator() {
       <Stack.Screen
         name="VehicleType"
         component={VehicleTypeScreen}
-        options={{ title: "Vehicle Types" }}
+        options={{ title: t("headers.vehicleTypes") }}
       />
       <Stack.Screen
         name="VehicleList"
         component={VehicleListScreen}
-        options={{ title: "Available Vehicles" }}
+        options={{ title: t("headers.availableVehicles") }}
       />
       <Stack.Screen
         name="VehicleDetails"
         component={VehicleDetailsScreen}
-        options={{ title: "Vehicle Details" }}
+        options={{ title: t("headers.vehicleDetails") }}
       />
       <Stack.Screen
         name="BookingLocation"
         component={LocationScreen}
-        options={{ title: "Pickup & Drop Location" }}
+        options={{ title: t("headers.pickupDropLocation") }}
       />
       <Stack.Screen
         name="BookingGoods"
         component={GoodsDetailsScreen}
-        options={{ title: "Goods Information" }}
+        options={{ title: t("headers.goodsInformation") }}
       />
       <Stack.Screen
         name="BookingVehicle"
         component={VehicleSelectionScreen}
-        options={{ title: "Select Vehicle" }}
+        options={{ title: t("headers.selectVehicle") }}
       />
       <Stack.Screen
         name="FareScreen"
         component={FareScreen}
-        options={{ title: "Fare Estimate" }}
+        options={{ title: t("headers.fareEstimate") }}
       />
       <Stack.Screen
         name="BookingConfirm"
         component={BookingConfirmScreen}
-        options={{ title: "Review Booking" }}
+        options={{ title: t("headers.reviewBooking") }}
       />
       <Stack.Screen
         name="BookingSuccess"
         component={BookingSuccessScreen}
-        options={{ title: "Booking Confirmed", headerBackVisible: false }}
+        options={{ title: t("headers.bookingConfirmed"), headerBackVisible: false }}
       />
       <Stack.Screen
         name="BookingDetails"
         component={BookingDetailsScreen}
-        options={{ title: "Booking Details" }}
+        options={{ title: t("headers.bookingDetails") }}
       />
       <Stack.Screen
         name="BookingReceipt"
         component={BookingReceiptScreen}
-        options={{ title: "Booking Receipt" }}
+        options={{ title: t("headers.bookingReceipt") }}
       />
       <Stack.Screen
         name="EditProfile"
         component={EditProfileScreen}
-        options={{ title: "Edit Profile" }}
+        options={{ title: t("headers.editProfile") }}
       />
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ title: "Settings" }}
+        options={{ title: t("headers.settings") }}
       />
       <Stack.Screen
         name="Notifications"
         component={NotificationScreen}
-        options={{ title: "Notifications" }}
+        options={{ title: t("headers.notifications") }}
       />
       <Stack.Screen
         name="Rating"
         component={RatingScreen}
-        options={{ title: "Rate Delivery" }}
+        options={{ title: t("headers.rateTrip") }}
       />
       <Stack.Screen
         name="Feedback"
         component={FeedbackScreen}
-        options={{ title: "Share Feedback" }}
+        options={{ title: t("headers.feedback") }}
       />
       <Stack.Screen
         name="Support"
         component={SupportScreen}
-        options={{ title: "Support & Complaints" }}
+        options={{ title: t("headers.support") }}
       />
     </Stack.Navigator>
   );

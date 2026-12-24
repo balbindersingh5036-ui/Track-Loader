@@ -6,8 +6,12 @@ import { colors } from "../../theme/theme";
 import DatePickerModal, { getLocalDateString } from "../../components/DatePickerModal";
 import TimePickerModal, { formatTime12h } from "../../components/TimePickerModal";
 import { isPassengerCategory } from "../../utils/vehicleDisplay";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function GoodsDetailsScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const bookingMode = route.params?.bookingMode || "instant";
   const isPassengerRide = isPassengerCategory(route.params?.serviceCategory);
 
@@ -217,25 +221,25 @@ export default function GoodsDetailsScreen({ route, navigation }) {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
         <Heading
           title={isPassengerRide
-            ? (bookingMode === "instant" ? "Ride & Instant Pickup" : "Ride & Scheduled Pickup")
-            : (bookingMode === "instant" ? "Goods & Instant Pickup" : "Goods & Scheduled Pickup")}
-          subtitle={isPassengerRide ? "Provide passenger details and pickup schedule." : "Provide cargo specifications and pickup schedule."}
+            ? (bookingMode === "instant" ? t("goodsDetails.rideInstantTitle") : t("goodsDetails.rideScheduledTitle"))
+            : (bookingMode === "instant" ? t("goodsDetails.goodsInstantTitle") : t("goodsDetails.goodsScheduledTitle"))}
+          subtitle={isPassengerRide ? t("goodsDetails.rideSubtitle") : t("goodsDetails.goodsSubtitle")}
         />
         <View style={{
-          backgroundColor: bookingMode === "instant" ? colors.surfaceAlt : (colors.primaryDark || "#0071AB"),
+          backgroundColor: bookingMode === "instant" ? themeColors.surfaceAlt : (themeColors.primaryDark || "#0071AB"),
           borderWidth: 1,
-          borderColor: bookingMode === "instant" ? colors.primary : (colors.primaryDark || "#0071AB"),
+          borderColor: bookingMode === "instant" ? themeColors.primary : (themeColors.primaryDark || "#0071AB"),
           paddingHorizontal: 10,
           paddingVertical: 4,
           borderRadius: 8
         }}>
           <Text style={{
-            color: bookingMode === "instant" ? colors.primary : colors.white,
+            color: bookingMode === "instant" ? themeColors.primary : themeColors.white,
             fontSize: 11,
             fontWeight: "800",
             textTransform: "uppercase"
           }}>
-            {bookingMode === "instant" ? "Instant" : "Scheduled"}
+            {bookingMode === "instant" ? t("home.instant") : t("home.scheduled")}
           </Text>
         </View>
       </View>
@@ -243,91 +247,91 @@ export default function GoodsDetailsScreen({ route, navigation }) {
       {/* STEP INDICATOR */}
       <View style={styles.stepRow}>
         <View style={[styles.stepDot, styles.stepDotDone]}>
-          <Ionicons name="checkmark" size={14} color={colors.white} />
+          <Ionicons name="checkmark" size={14} color={themeColors.white} />
         </View>
-        <Text style={styles.stepLabelDone}>Location</Text>
+        <Text style={[styles.stepLabelDone, { color: themeColors.text }]}>{t("goodsDetails.stepLocation")}</Text>
         <View style={[styles.stepLine, styles.stepLineDone]} />
         <View style={[styles.stepDot, styles.stepDotActive]}>
           <Text style={styles.stepNumActive}>2</Text>
         </View>
-        <Text style={styles.stepLabelActive}>{isPassengerRide ? "Ride" : "Goods"}</Text>
-        <View style={styles.stepLine} />
-        <View style={styles.stepDot}>
-          <Text style={styles.stepNum}>3</Text>
+        <Text style={[styles.stepLabelActive, { color: themeColors.primary }]}>{isPassengerRide ? t("goodsDetails.stepRide") : t("goodsDetails.stepGoods")}</Text>
+        <View style={[styles.stepLine, { backgroundColor: themeColors.line }]} />
+        <View style={[styles.stepDot, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Text style={[styles.stepNum, { color: themeColors.textMuted }]}>3</Text>
         </View>
-        <Text style={styles.stepLabel}>Vehicle</Text>
+        <Text style={[styles.stepLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.stepVehicle")}</Text>
       </View>
 
       {isPassengerRide ? (
         <Card>
-          <Text style={styles.cardSectionTitle}>Passenger Ride Details</Text>
+          <Text style={[styles.cardSectionTitle, { color: themeColors.text }]}>{t("goodsDetails.passengerRideDetails")}</Text>
 
           <Field
-            label="Number of Passengers *"
+            label={t("goodsDetails.passengerCountLabel")}
             value={passengerCount}
             onChangeText={setPassengerCount}
             keyboardType="number-pad"
             placeholder="e.g. 1, 2, 4"
-            icon={<Ionicons name="people-outline" size={18} color={colors.textMuted} />}
+            icon={<Ionicons name="people-outline" size={18} color={themeColors.textMuted} />}
           />
 
           <Field
-            label="Trip Notes / Luggage (Optional)"
+            label={t("goodsDetails.tripNotesLabel")}
             value={goods}
             onChangeText={setGoods}
-            placeholder="e.g. 2 bags, airport pickup, child seat requested"
-            icon={<Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />}
+            placeholder={t("goodsDetails.tripNotesPlaceholder")}
+            icon={<Ionicons name="information-circle-outline" size={18} color={themeColors.textMuted} />}
           />
         </Card>
       ) : (
         <>
           <Card>
-            <Text style={styles.cardSectionTitle}>Cargo Information</Text>
+            <Text style={[styles.cardSectionTitle, { color: themeColors.text }]}>{t("goodsDetails.cargoInfoTitle")}</Text>
 
             <Field
-              label="Goods Description"
+              label={t("goodsDetails.goodsDescLabel")}
               value={goods}
               onChangeText={setGoods}
-              placeholder="e.g. Commercial cartons, furniture, metal pipes"
-              icon={<Ionicons name="cube-outline" size={18} color={colors.textMuted} />}
+              placeholder={t("goodsDetails.goodsDescPlaceholder")}
+              icon={<Ionicons name="cube-outline" size={18} color={themeColors.textMuted} />}
             />
 
             <Field
-              label="Quantity"
+              label={t("goodsDetails.quantityLabel")}
               value={quantity}
               onChangeText={setQuantity}
               keyboardType="number-pad"
               placeholder="e.g. 12"
-              icon={<Ionicons name="layers-outline" size={18} color={colors.textMuted} />}
+              icon={<Ionicons name="layers-outline" size={18} color={themeColors.textMuted} />}
             />
 
             <View style={styles.weightRow}>
               <Field
                 style={{ flex: 1 }}
-                label="Cargo Weight"
+                label={t("goodsDetails.cargoWeightLabel")}
                 value={weightValue}
                 onChangeText={setWeightValue}
                 keyboardType="decimal-pad"
                 placeholder="e.g. 500"
-                icon={<Ionicons name="speedometer-outline" size={18} color={colors.textMuted} />}
+                icon={<Ionicons name="speedometer-outline" size={18} color={themeColors.textMuted} />}
               />
 
               <View style={styles.unitSelector}>
-                <Text style={styles.unitLabel}>Unit</Text>
+                <Text style={[styles.unitLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.unitLabel")}</Text>
                 <View style={styles.unitPills}>
                   <Pressable
-                    style={[styles.unitPill, weightUnit === "kg" && styles.unitPillActive]}
+                    style={[styles.unitPill, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line }, weightUnit === "kg" && styles.unitPillActive]}
                     onPress={() => setWeightUnit("kg")}
                   >
-                    <Text style={[styles.unitPillText, weightUnit === "kg" && styles.unitPillTextActive]}>
+                    <Text style={[styles.unitPillText, { color: themeColors.text }, weightUnit === "kg" && styles.unitPillTextActive]}>
                       KG
                     </Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.unitPill, weightUnit === "ton" && styles.unitPillActive]}
+                    style={[styles.unitPill, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line }, weightUnit === "ton" && styles.unitPillActive]}
                     onPress={() => setWeightUnit("ton")}
                   >
-                    <Text style={[styles.unitPillText, weightUnit === "ton" && styles.unitPillTextActive]}>
+                    <Text style={[styles.unitPillText, { color: themeColors.text }, weightUnit === "ton" && styles.unitPillTextActive]}>
                       TON
                     </Text>
                   </Pressable>
@@ -337,7 +341,7 @@ export default function GoodsDetailsScreen({ route, navigation }) {
           </Card>
 
           <Card>
-            <Text style={styles.cardSectionTitle}>Loading & Unloading</Text>
+            <Text style={[styles.cardSectionTitle, { color: themeColors.text }]}>{t("goodsDetails.loadingUnloadingTitle")}</Text>
             <Pressable
               style={styles.requirementRow}
               onPress={() => setLoadingRequired((value) => !value)}
@@ -347,17 +351,17 @@ export default function GoodsDetailsScreen({ route, navigation }) {
               <Ionicons
                 name={loadingRequired ? "checkbox" : "square-outline"}
                 size={20}
-                color={colors.primary}
+                color={themeColors.primary}
               />
-              <Text style={styles.requirementLabel}>Loading assistance required</Text>
+              <Text style={[styles.requirementLabel, { color: themeColors.text }]}>{t("goodsDetails.loadingRequired")}</Text>
             </Pressable>
             {loadingRequired ? (
               <Field
-                label="Loading requirements (Optional)"
+                label={t("goodsDetails.loadingReqLabel")}
                 value={loadingInstructions}
                 onChangeText={setLoadingInstructions}
                 multiline
-                placeholder="Describe loading help or equipment needed"
+                placeholder={t("goodsDetails.loadingReqPlaceholder")}
               />
             ) : null}
             <Pressable
@@ -369,17 +373,17 @@ export default function GoodsDetailsScreen({ route, navigation }) {
               <Ionicons
                 name={unloadingRequired ? "checkbox" : "square-outline"}
                 size={20}
-                color={colors.primary}
+                color={themeColors.primary}
               />
-              <Text style={styles.requirementLabel}>Unloading assistance required</Text>
+              <Text style={[styles.requirementLabel, { color: themeColors.text }]}>{t("goodsDetails.unloadingRequired")}</Text>
             </Pressable>
             {unloadingRequired ? (
               <Field
-                label="Unloading requirements (Optional)"
+                label={t("goodsDetails.unloadingReqLabel")}
                 value={unloadingInstructions}
                 onChangeText={setUnloadingInstructions}
                 multiline
-                placeholder="Describe unloading help needed"
+                placeholder={t("goodsDetails.unloadingReqPlaceholder")}
               />
             ) : null}
           </Card>
@@ -387,97 +391,101 @@ export default function GoodsDetailsScreen({ route, navigation }) {
       )}
 
       <Card>
-        <Text style={styles.cardSectionTitle}>
-          {bookingMode === "instant" ? "Pickup Schedule (Immediate Dispatch)" : "Pickup Schedule (Future Slot)"}
+        <Text style={[styles.cardSectionTitle, { color: themeColors.text }]}>
+          {bookingMode === "instant" ? t("goodsDetails.scheduleImmediateTitle") : t("goodsDetails.scheduleFutureTitle")}
         </Text>
 
         {bookingMode === "instant" ? (
-          <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 12, marginBottom: 12 }}>
-            <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "600" }}>
-              ⚡ Instant Booking: Nearest available vehicle will be dispatched immediately.
+          <View style={{ backgroundColor: themeColors.surfaceAlt, borderRadius: 8, padding: 12, marginBottom: 12 }}>
+            <Text style={{ color: themeColors.primary, fontSize: 13, fontWeight: "600" }}>
+              {t("goodsDetails.instantDispatchNote")}
             </Text>
           </View>
         ) : (
           <View style={styles.scheduleRow}>
             {/* Pickup Date Picker Trigger */}
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={styles.pickerLabel}>Pickup Date</Text>
+              <Text style={[styles.pickerLabel, { color: themeColors.text }]}>{t("goodsDetails.pickupDate")}</Text>
               <Pressable
                 onPress={() => setShowDatePicker(true)}
                 style={({ pressed }) => [
                   styles.pickerTrigger,
+                  { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line },
                   pressed && styles.pickerTriggerPressed
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Select pickup date"
+                accessibilityLabel={t("goodsDetails.pickupDate")}
               >
                 <Ionicons
                   name="calendar-outline"
                   size={18}
-                  color={preferredPickupDate ? colors.primary : colors.textMuted}
+                  color={preferredPickupDate ? themeColors.primary : themeColors.textMuted}
                   style={styles.pickerIcon}
                 />
                 <Text
                   style={[
                     styles.pickerValueText,
-                    !preferredPickupDate && styles.pickerPlaceholderText
+                    { color: themeColors.text },
+                    !preferredPickupDate && { color: themeColors.textMuted }
                   ]}
                   numberOfLines={1}
                 >
                   {preferredPickupDate || "YYYY-MM-DD"}
                 </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+                <Ionicons name="chevron-down" size={16} color={themeColors.textMuted} />
               </Pressable>
             </View>
 
             {/* Pickup Time Picker Trigger */}
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={styles.pickerLabel}>Pickup Time</Text>
+              <Text style={[styles.pickerLabel, { color: themeColors.text }]}>{t("goodsDetails.pickupTime")}</Text>
               <Pressable
                 onPress={() => setShowTimePicker(true)}
                 style={({ pressed }) => [
                   styles.pickerTrigger,
+                  { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line },
                   pressed && styles.pickerTriggerPressed
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Select pickup time"
+                accessibilityLabel={t("goodsDetails.pickupTime")}
               >
                 <Ionicons
                   name="time-outline"
                   size={18}
-                  color={preferredPickupTime ? colors.primary : colors.textMuted}
+                  color={preferredPickupTime ? themeColors.primary : themeColors.textMuted}
                   style={styles.pickerIcon}
                 />
                 <Text
                   style={[
                     styles.pickerValueText,
-                    !preferredPickupTime && styles.pickerPlaceholderText
+                    { color: themeColors.text },
+                    !preferredPickupTime && { color: themeColors.textMuted }
                   ]}
                   numberOfLines={1}
                 >
                   {preferredPickupTime ? `${preferredPickupTime} (${formatTime12h(preferredPickupTime)})` : "HH:MM (24h)"}
                 </Text>
-                <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+                <Ionicons name="chevron-down" size={16} color={themeColors.textMuted} />
               </Pressable>
             </View>
           </View>
         )}
 
         <Field
-          label={isPassengerRide ? "Trip Instructions (Optional)" : "Special Instructions / Notes (Optional)"}
+          label={isPassengerRide ? t("goodsDetails.tripInstructionsLabel") : t("goodsDetails.specialInstructionsLabel")}
           value={customerNote}
           onChangeText={setCustomerNote}
           multiline
-          placeholder={isPassengerRide ? "e.g. Airport terminal 2 pickup, luggage assistance, child seat requested" : "e.g. Loading dock at gate 3, handle with care"}
-          icon={<Ionicons name={isPassengerRide ? "navigate-outline" : "document-text-outline"} size={18} color={colors.textMuted} />}
+          placeholder={isPassengerRide ? t("goodsDetails.tripInstructionsPlaceholder") : t("goodsDetails.specialInstructionsPlaceholder")}
+          icon={<Ionicons name={isPassengerRide ? "navigate-outline" : "document-text-outline"} size={18} color={themeColors.textMuted} />}
         />
       </Card>
 
       <Notice message={error} />
 
       <Button
-        title="Continue to Vehicle Selection"
-        icon={<Ionicons name="arrow-forward" size={16} color={colors.white} />}
+        title={t("goodsDetails.continueToVehicle")}
+        icon={<Ionicons name="arrow-forward" size={16} color={themeColors.white} />}
         iconPosition="right"
         onPress={continueToVehicle}
         style={{ marginTop: 8 }}

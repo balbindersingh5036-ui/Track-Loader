@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
+import { useAppTheme } from '../../../store/ThemeContext';
+import { useLanguage } from '../../../store/LanguageContext';
 
 export default function ConfirmationModal({
   visible,
@@ -28,6 +30,8 @@ export default function ConfirmationModal({
   inputPlaceholder,
   inputRequired = false
 }) {
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const isInputInvalid = inputRequired && (!inputValue || !inputValue.trim());
 
   return (
@@ -39,41 +43,41 @@ export default function ConfirmationModal({
     >
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.dialog}>
+        <View style={[styles.dialog, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
           <View style={styles.header}>
             <View
               style={[
                 styles.iconBubble,
-                { backgroundColor: danger ? theme.colors.dangerGlow : theme.colors.primaryGlow }
+                { backgroundColor: danger ? theme.colors.dangerGlow : themeColors.primarySoft }
               ]}
             >
               <Ionicons
                 name={danger ? 'alert-circle' : 'information-circle'}
                 size={24}
-                color={danger ? theme.colors.danger : theme.colors.primary}
+                color={danger ? themeColors.danger : themeColors.primary}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{title}</Text>
+              <Text style={[styles.title, { color: themeColors.ink }]}>{title}</Text>
             </View>
             <Pressable onPress={onClose} style={styles.closeButton}>
-              <Ionicons name="close" size={20} color={theme.colors.muted} />
+              <Ionicons name="close" size={20} color={themeColors.muted} />
             </Pressable>
           </View>
 
-          {message ? <Text style={styles.message}>{message}</Text> : null}
+          {message ? <Text style={[styles.message, { color: themeColors.muted }]}>{message}</Text> : null}
 
           {inputLabel ? (
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>{inputLabel}</Text>
+              <Text style={[styles.inputLabel, { color: themeColors.ink }]}>{inputLabel}</Text>
               <TextInput
                 value={inputValue}
                 onChangeText={onInputChange}
-                placeholder={inputPlaceholder || 'Enter details...'}
-                placeholderTextColor={theme.colors.muted}
+                placeholder={inputPlaceholder || t('common.loading')}
+                placeholderTextColor={themeColors.muted}
                 multiline
                 numberOfLines={3}
-                style={styles.textInput}
+                style={[styles.textInput, { color: themeColors.ink, backgroundColor: themeColors.card2, borderColor: themeColors.border }]}
               />
             </View>
           ) : null}

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function StatCard({
   title,
@@ -15,11 +16,12 @@ export default function StatCard({
   onPress,
   style
 }) {
+  const { colors: themeColors } = useAppTheme();
   const IconComp = iconFamily === 'MaterialCommunityIcons' ? MaterialCommunityIcons : Ionicons;
   const isPressable = typeof onPress === 'function';
 
   const content = (
-    <View style={[styles.card, style]}>
+    <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }, style]}>
       <View style={styles.headerRow}>
         <View style={[styles.iconContainer, { backgroundColor: `${iconColor}18` }]}>
           <IconComp name={icon} size={20} color={iconColor} />
@@ -30,9 +32,9 @@ export default function StatCard({
           </View>
         ) : null}
       </View>
-      <Text style={styles.value} numberOfLines={1}>{value ?? '0'}</Text>
-      <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+      <Text style={[styles.value, { color: themeColors.ink }]} numberOfLines={1}>{value ?? '0'}</Text>
+      <Text style={[styles.title, { color: themeColors.muted }]} numberOfLines={1}>{title}</Text>
+      {subtitle ? <Text style={[styles.subtitle, { color: themeColors.muted }]} numberOfLines={1}>{subtitle}</Text> : null}
     </View>
   );
 

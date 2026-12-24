@@ -5,6 +5,8 @@ import vehicleService from "../../services/vehicleService";
 import configService from "../../services/configService";
 import { Card, Heading, Loading, Notice, Screen } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import { getErrorMessage } from "../../utils/errorMessage";
 import {
   SERVICE_CATEGORIES,
@@ -110,6 +112,8 @@ const ALL_VEHICLE_TYPES = [
 ];
 
 export default function VehicleTypeScreen({ navigation, route }) {
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const selected = route.params?.vehicleType;
   const initialCategory = route.params?.serviceCategory || "all";
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -129,33 +133,33 @@ export default function VehicleTypeScreen({ navigation, route }) {
   useLayoutEffect(() => {
     if (!navigation?.setOptions) return;
     navigation.setOptions({
-      title: "Vehicle Types",
+      title: t("headers.vehicleTypes"),
       headerBackVisible: false,
       headerStyle: {
-        backgroundColor: colors.surface
+        backgroundColor: themeColors.surface
       },
-      headerTintColor: colors.navy,
+      headerTintColor: themeColors.navy,
       headerTitleStyle: {
         fontWeight: "700",
         fontSize: 17,
-        color: colors.navy
+        color: themeColors.navy
       },
       headerLeft: () => (
         <Pressable
           onPress={handleBack}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("common.back")}
           style={({ pressed }) => [
             styles.headerBackButton,
             pressed && styles.headerBackButtonPressed
           ]}
         >
-          <Ionicons name="arrow-back" size={22} color={colors.navy} />
+          <Ionicons name="arrow-back" size={22} color={themeColors.navy} />
         </Pressable>
       )
     });
-  }, [navigation, handleBack]);
+  }, [navigation, handleBack, themeColors, t]);
 
   useEffect(() => {
     Promise.all([

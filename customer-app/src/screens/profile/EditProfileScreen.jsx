@@ -5,9 +5,13 @@ import { Button, Card, Field, Heading, Notice, Screen } from "../../components/P
 import userService from "../../services/userService";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { colors } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import * as ImagePicker from "expo-image-picker";
 
 export default function EditProfileScreen({ route }) {
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const [name, setName] = useState(route.params?.profile?.name || "");
   const [email, setEmail] = useState(route.params?.profile?.email || "");
   const [profileImage, setProfileImage] = useState(route.params?.profile?.profileImage || "");
@@ -102,8 +106,8 @@ export default function EditProfileScreen({ route }) {
   return (
     <Screen>
       <Heading
-        title="Edit Profile"
-        subtitle="Update your personal details and account credentials."
+        title={t("headers.editProfile")}
+        subtitle={t("settings.editProfileSub")}
       />
 
       {success ? <Notice message={success} tone="success" /> : null}
@@ -114,22 +118,22 @@ export default function EditProfileScreen({ route }) {
         <Text style={styles.cardHeaderTitle}>Personal Information</Text>
 
         <Field
-          label="Full Name"
+          label={t("auth.fullName")}
           value={name}
           onChangeText={setName}
           autoComplete="name"
           placeholder="e.g. Amit Sharma"
-          icon={<Ionicons name="person-outline" size={18} color={colors.textMuted} />}
+          icon={<Ionicons name="person-outline" size={18} color={themeColors.textMuted} />}
         />
 
         <Field
-          label="Email Address"
+          label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
           placeholder="name@example.com"
-          icon={<Ionicons name="mail-outline" size={18} color={colors.textMuted} />}
+          icon={<Ionicons name="mail-outline" size={18} color={themeColors.textMuted} />}
         />
 
         <View style={styles.photoContainer}>

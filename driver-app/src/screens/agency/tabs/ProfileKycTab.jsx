@@ -12,6 +12,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../components/AgencyTheme';
 import StatusBadge from '../components/StatusBadge';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 const AGENCY_DOCUMENTS = [
   {
@@ -61,6 +63,8 @@ export default function ProfileKycTab({
   onUpdateProfile,
   onUploadDocument
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [agencyName, setAgencyName] = useState(agency?.agencyName || '');
   const [address, setAddress] = useState(agency?.address || '');
   const [city, setCity] = useState(agency?.city || '');
@@ -77,7 +81,7 @@ export default function ProfileKycTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -85,14 +89,14 @@ export default function ProfileKycTab({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.colors.primary}
-            colors={[theme.colors.primary]}
+            tintColor={themeColors.primary}
+            colors={[themeColors.primary]}
           />
         ) : undefined
       }
     >
       {/* 1. AGENCY PROFILE OVERVIEW CARD */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <View style={styles.profileHeader}>
           <View style={styles.avatarBubble}>
             <Text style={styles.avatarLetter}>
@@ -100,41 +104,41 @@ export default function ProfileKycTab({
             </Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.agencyTitle} numberOfLines={1}>
+            <Text style={[styles.agencyTitle, { color: themeColors.text }]} numberOfLines={1}>
               {agency?.agencyName || 'LoadBalbin Agency'}
             </Text>
-            <Text style={styles.agencyOwnerText} numberOfLines={1}>
-              Owner: {user?.name || agency?.ownerName || 'Registered Proprietor'}
+            <Text style={[styles.agencyOwnerText, { color: themeColors.textMuted }]} numberOfLines={1}>
+              {user?.name || agency?.ownerName || t('agency.welcomePartner')}
             </Text>
             <StatusBadge
               status={agency?.approvalStatus}
-              label={agency?.approvalStatus === 'approved' ? 'Verified Agency' : 'Verification Pending'}
+              label={agency?.approvalStatus === 'approved' ? t('agency.verified') : t('agency.pending')}
               size="sm"
               style={{ marginTop: 4 }}
             />
           </View>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
         {/* Read-only / Form Details */}
         {!editMode ? (
           <View style={styles.detailsList}>
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Phone Number</Text>
-              <Text style={styles.detailValue}>{agency?.phone || user?.phone || '—'}</Text>
+              <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t('registration.ownerPhone')}</Text>
+              <Text style={[styles.detailValue, { color: themeColors.text }]}>{agency?.phone || user?.phone || '—'}</Text>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Email Address</Text>
-              <Text style={styles.detailValue}>{agency?.email || user?.email || '—'}</Text>
+              <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t('registration.agencyEmail')}</Text>
+              <Text style={[styles.detailValue, { color: themeColors.text }]}>{agency?.email || user?.email || '—'}</Text>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>City</Text>
-              <Text style={styles.detailValue}>{agency?.city || '—'}</Text>
+              <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t('agency.city')}</Text>
+              <Text style={[styles.detailValue, { color: themeColors.text }]}>{agency?.city || '—'}</Text>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Registered Address</Text>
-              <Text style={styles.detailValue} numberOfLines={2}>
+              <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t('agency.address')}</Text>
+              <Text style={[styles.detailValue, { color: themeColors.text }]} numberOfLines={2}>
                 {agency?.address || '—'}
               </Text>
             </View>
@@ -146,10 +150,10 @@ export default function ProfileKycTab({
                 setCity(agency?.city || '');
                 setEditMode(true);
               }}
-              style={styles.editButton}
+              style={[styles.editButton, { backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]}
             >
-              <Ionicons name="pencil-outline" size={16} color={theme.colors.primary} />
-              <Text style={styles.editButtonText}>Edit Agency Info</Text>
+              <Ionicons name="pencil-outline" size={16} color={themeColors.primary} />
+              <Text style={[styles.editButtonText, { color: themeColors.primary }]}>{t('agency.editProfile')}</Text>
             </Pressable>
           </View>
         ) : (

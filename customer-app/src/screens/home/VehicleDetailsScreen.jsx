@@ -18,8 +18,12 @@ import {
   isPassengerCategory,
   SERVICE_CATEGORIES
 } from "../../utils/vehicleDisplay";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function VehicleDetailsScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const vehicleId = route.params?.vehicleId;
   const [vehicle, setVehicle] = useState(null);
   const [config, setConfig] = useState({});
@@ -52,7 +56,7 @@ export default function VehicleDetailsScreen({ route, navigation }) {
   if (loading) {
     return (
       <Screen>
-        <Loading label="Loading vehicle details..." />
+        <Loading label={t("vehicleDetails.loading")} />
       </Screen>
     );
   }
@@ -73,13 +77,14 @@ export default function VehicleDetailsScreen({ route, navigation }) {
           {/* VEHICLE HEADER */}
           <View style={styles.headerContainer}>
             <View style={styles.headerTitleRow}>
-              <Text style={styles.headerTitleText}>{vehicle.vehicleModel}</Text>
+              <Text style={[styles.headerTitleText, { color: themeColors.text }]}>{vehicle.vehicleModel}</Text>
               <EVBadge vehicle={vehicle} />
             </View>
             <View style={styles.headerCategoryRow}>
               <View
                 style={[
                   styles.catBadge,
+                  { backgroundColor: themeColors.surfaceAlt },
                   isEV && styles.catBadgeEV,
                   isTaxi && styles.catBadgeTaxi
                 ]}
@@ -87,6 +92,7 @@ export default function VehicleDetailsScreen({ route, navigation }) {
                 <Text
                   style={[
                     styles.catBadgeText,
+                    { color: themeColors.primary },
                     isEV && styles.catBadgeTextEV,
                     isTaxi && styles.catBadgeTextTaxi
                   ]}
@@ -94,7 +100,7 @@ export default function VehicleDetailsScreen({ route, navigation }) {
                   {getVehicleCategoryLabel(vehicle)}
                 </Text>
               </View>
-              <Text style={styles.headerSubText}>
+              <Text style={[styles.headerSubText, { color: themeColors.textMuted }]}>
                 {formatVehicleCategory(vehicle.vehicleType)}
               </Text>
             </View>
@@ -112,86 +118,86 @@ export default function VehicleDetailsScreen({ route, navigation }) {
 
           {/* SPECIFICATIONS CARD */}
           <Card>
-            <Text style={styles.cardHeaderTitle}>Vehicle Specifications</Text>
+            <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("vehicleDetails.specsTitle")}</Text>
 
             <View style={styles.specRow}>
               <View style={styles.specLabelCol}>
-                <Ionicons name="apps-outline" size={16} color={colors.primary} />
-                <Text style={styles.specLabel}>Service Category</Text>
+                <Ionicons name="apps-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.serviceCategory")}</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={styles.specValue}>{getVehicleCategoryLabel(vehicle)}</Text>
+                <Text style={[styles.specValue, { color: themeColors.text }]}>{getVehicleCategoryLabel(vehicle)}</Text>
                 <EVBadge vehicle={vehicle} size="small" />
               </View>
             </View>
 
-            <View style={styles.specDivider} />
+            <View style={[styles.specDivider, { backgroundColor: themeColors.lineLight }]} />
 
             {isEV || vehicle.fuelType ? (
               <>
                 <View style={styles.specRow}>
                   <View style={styles.specLabelCol}>
-                    <Ionicons name="flash-outline" size={16} color={isEV ? "#10B981" : colors.primary} />
-                    <Text style={styles.specLabel}>Fuel Type</Text>
+                    <Ionicons name="flash-outline" size={16} color={isEV ? "#10B981" : themeColors.primary} />
+                    <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.fuelType")}</Text>
                   </View>
-                  <Text style={[styles.specValue, isEV && { color: "#10B981", fontWeight: "700" }]}>
-                    {isEV ? "Electric (Zero Emission)" : vehicle.fuelType}
+                  <Text style={[styles.specValue, { color: themeColors.text }, isEV && { color: "#10B981", fontWeight: "700" }]}>
+                    {isEV ? t("vehicleDetails.zeroEmission") : vehicle.fuelType}
                   </Text>
                 </View>
-                <View style={styles.specDivider} />
+                <View style={[styles.specDivider, { backgroundColor: themeColors.lineLight }]} />
               </>
             ) : null}
 
             {isPassengerCategory(vehicle) ? (
               <View style={styles.specRow}>
                 <View style={styles.specLabelCol}>
-                  <Ionicons name="people-outline" size={16} color={colors.primary} />
-                  <Text style={styles.specLabel}>Passenger Seating</Text>
+                  <Ionicons name="people-outline" size={16} color={themeColors.primary} />
+                  <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.passengerSeating")}</Text>
                 </View>
-                <Text style={styles.specValue}>
-                  {vehicle.seatingCapacity || 4} Passengers
+                <Text style={[styles.specValue, { color: themeColors.text }]}>
+                  {vehicle.seatingCapacity || 4} {t("vehicleList.passengers")}
                 </Text>
               </View>
             ) : (
               <>
                 <View style={styles.specRow}>
                   <View style={styles.specLabelCol}>
-                    <Ionicons name="speedometer-outline" size={16} color={colors.primary} />
-                    <Text style={styles.specLabel}>Payload Capacity</Text>
+                    <Ionicons name="speedometer-outline" size={16} color={themeColors.primary} />
+                    <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.payloadCapacity")}</Text>
                   </View>
-                  <Text style={styles.specValue}>
+                  <Text style={[styles.specValue, { color: themeColors.text }]}>
                     {vehicle.loadCapacity?.value} {vehicle.loadCapacity?.unit || "kg"}
                   </Text>
                 </View>
 
-                <View style={styles.specDivider} />
+                <View style={[styles.specDivider, { backgroundColor: themeColors.lineLight }]} />
 
                 <View style={styles.specRow}>
                   <View style={styles.specLabelCol}>
-                    <Ionicons name="cube-outline" size={16} color={colors.primary} />
-                    <Text style={styles.specLabel}>Body Type</Text>
+                    <Ionicons name="cube-outline" size={16} color={themeColors.primary} />
+                    <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.bodyType")}</Text>
                   </View>
-                  <Text style={styles.specValue}>{vehicle.bodyType || "Open body"}</Text>
+                  <Text style={[styles.specValue, { color: themeColors.text }]}>{vehicle.bodyType || t("vehicleDetails.openBody")}</Text>
                 </View>
               </>
             )}
 
-            <View style={styles.specDivider} />
+            <View style={[styles.specDivider, { backgroundColor: themeColors.lineLight }]} />
 
             <View style={styles.specRow}>
               <View style={styles.specLabelCol}>
-                <Ionicons name="card-outline" size={16} color={colors.primary} />
-                <Text style={styles.specLabel}>Vehicle Reg Number</Text>
+                <Ionicons name="card-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.regNumber")}</Text>
               </View>
-              <Text style={styles.specValue}>{vehicle.vehicleNumber || "Verified"}</Text>
+              <Text style={[styles.specValue, { color: themeColors.text }]}>{vehicle.vehicleNumber || t("vehicleDetails.verified")}</Text>
             </View>
 
-            <View style={styles.specDivider} />
+            <View style={[styles.specDivider, { backgroundColor: themeColors.lineLight }]} />
 
             <View style={styles.specRow}>
               <View style={styles.specLabelCol}>
-                <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
-                <Text style={styles.specLabel}>Availability Status</Text>
+                <Ionicons name="checkmark-circle-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.specLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.availabilityStatus")}</Text>
               </View>
               <View
                 style={[
@@ -205,7 +211,7 @@ export default function VehicleDetailsScreen({ route, navigation }) {
                     vehicle.isAvailable ? styles.statusTextAvail : styles.statusTextBusy
                   ]}
                 >
-                  {vehicle.isAvailable ? "Available Now" : "Currently Assigned"}
+                  {vehicle.isAvailable ? t("vehicleDetails.availableNow") : t("vehicleDetails.currentlyAssigned")}
                 </Text>
               </View>
             </View>
@@ -213,53 +219,53 @@ export default function VehicleDetailsScreen({ route, navigation }) {
 
           {/* FARE RATE CARD */}
           <Card>
-            <Text style={styles.cardHeaderTitle}>Fare & Pricing Structure</Text>
+            <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("vehicleDetails.fareTitle")}</Text>
             {fare ? (
               <View style={styles.fareGrid}>
-                <View style={styles.fareBox}>
-                  <Text style={styles.fareLabel}>Base Fare</Text>
-                  <Text style={styles.fareNumber}>₹{fare.baseFare}</Text>
+                <View style={[styles.fareBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                  <Text style={[styles.fareLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.baseFare")}</Text>
+                  <Text style={[styles.fareNumber, { color: themeColors.text }]}>₹{fare.baseFare}</Text>
                 </View>
 
-                <View style={styles.fareBox}>
-                  <Text style={styles.fareLabel}>Per KM Rate</Text>
-                  <Text style={styles.fareNumber}>₹{fare.perKmRate}/km</Text>
+                <View style={[styles.fareBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                  <Text style={[styles.fareLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.perKmRate")}</Text>
+                  <Text style={[styles.fareNumber, { color: themeColors.text }]}>₹{fare.perKmRate}/km</Text>
                 </View>
 
-                <View style={styles.fareBox}>
-                  <Text style={styles.fareLabel}>Per Ton Rate</Text>
-                  <Text style={styles.fareNumber}>₹{fare.perTonRate || 0}/t</Text>
+                <View style={[styles.fareBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                  <Text style={[styles.fareLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.perTonRate")}</Text>
+                  <Text style={[styles.fareNumber, { color: themeColors.text }]}>₹{fare.perTonRate || 0}/t</Text>
                 </View>
 
-                <View style={styles.fareBox}>
-                  <Text style={styles.fareLabel}>Minimum Fare</Text>
-                  <Text style={styles.fareNumber}>₹{fare.minimumFare || fare.baseFare}</Text>
+                <View style={[styles.fareBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                  <Text style={[styles.fareLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.minimumFare")}</Text>
+                  <Text style={[styles.fareNumber, { color: themeColors.text }]}>₹{fare.minimumFare || fare.baseFare}</Text>
                 </View>
               </View>
             ) : (
-              <Text style={styles.fareNotice}>
-                {fareError || "Loading authoritative fare matrix..."}
+              <Text style={[styles.fareNotice, { color: themeColors.textMuted }]}>
+                {fareError || t("vehicleDetails.loadingFare")}
               </Text>
             )}
-            <Text style={styles.fareFooterNote}>
-              * Total fare is calculated automatically by the server based on exact pickup, drop-off, and weight.
+            <Text style={[styles.fareFooterNote, { color: themeColors.textMuted }]}>
+              {t("vehicleDetails.fareFooter")}
             </Text>
           </Card>
 
           {/* ACTION BUTTONS */}
           {isCategoryDisabled ? (
             <Notice
-              message="This transport service category is currently unavailable."
+              message={t("vehicleDetails.categoryDisabledNotice")}
               tone="warning"
             />
           ) : null}
           <Button
             title={
               isCategoryDisabled
-                ? "Service Category Unavailable"
+                ? t("vehicleDetails.categoryUnavailableBtn")
                 : vehicle.isAvailable
-                  ? "Book This Vehicle"
-                  : "Vehicle Currently Unavailable"
+                  ? t("vehicleDetails.bookVehicleBtn")
+                  : t("vehicleDetails.currentlyUnavailableBtn")
             }
             disabled={!vehicle.isAvailable || isCategoryDisabled}
             onPress={() =>
@@ -272,7 +278,7 @@ export default function VehicleDetailsScreen({ route, navigation }) {
           />
         </>
       ) : !error ? (
-        <Empty title="Vehicle Not Found" detail="This vehicle may have been unlisted." />
+        <Empty title={t("vehicleDetails.notFoundTitle")} detail={t("vehicleDetails.notFoundDetail")} />
       ) : null}
     </Screen>
   );

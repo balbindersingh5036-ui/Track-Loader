@@ -25,6 +25,8 @@ import BannerCarousel from "../../components/BannerCarousel";
 import HorizontalSwipeRow from "../../components/HorizontalSwipeRow";
 import EVBadge from "../../components/EVBadge";
 import { colors, shadows } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import {
   SERVICE_CATEGORIES,
   isEVVehicle,
@@ -60,6 +62,8 @@ const getVehicleIcon = (type) => {
 
 export default function HomeScreen({ navigation, route }) {
   const { user } = useAuth();
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const [config, setConfig] = useState({});
   const [vehicles, setVehicles] = useState([]);
   const [activeBooking, setActiveBooking] = useState(null);
@@ -242,17 +246,17 @@ export default function HomeScreen({ navigation, route }) {
   const isTaxiEnabled = (config["service.taxi.enabled"] ?? config["service.goods_taxi.enabled"]) === true;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: themeColors.background }]} edges={["top"]}>
       {/* HEADER BAR */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: themeColors.surface, borderBottomColor: themeColors.line }]}>
         <View style={styles.brandRow}>
           <LoadBalbinLogo width={46} height={44} resizeMode="contain" />
           <View style={styles.brandTextWrap}>
             <View style={styles.brandWordmarkRow}>
-              <Text style={styles.brandLoad}>Load</Text>
-              <Text style={styles.brandBalbin}>Balbin</Text>
+              <Text style={[styles.brandLoad, { color: themeColors.primary }]}>Load</Text>
+              <Text style={[styles.brandBalbin, { color: themeColors.navy }]}>Balbin</Text>
             </View>
-            <Text style={styles.brandTagline}>Logistics & Rides</Text>
+            <Text style={[styles.brandTagline, { color: themeColors.textMuted }]}>{t("home.tagline")}</Text>
           </View>
         </View>
 
@@ -309,8 +313,12 @@ export default function HomeScreen({ navigation, route }) {
         {/* GREETING */}
         <View style={styles.greetingRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.greetingSub}>Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</Text>
-            <Text style={styles.greetingTitle}>Where are we moving today?</Text>
+            <Text style={[styles.greetingSub, { color: themeColors.textMuted }]}>
+              {t("home.greetingPrefix")}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
+            </Text>
+            <Text style={[styles.greetingTitle, { color: themeColors.text }]}>
+              {t("home.greetingTitle")}
+            </Text>
           </View>
         </View>
 
@@ -445,9 +453,9 @@ export default function HomeScreen({ navigation, route }) {
 
         {/* SERVICE SELECTION: TWO PRIMARY CARDS */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Choose Service</Text>
+          <Text style={[styles.sectionTitle, { color: themeColors.text }]}>{t("home.chooseService")}</Text>
           <Pressable onPress={() => navigation.navigate("VehicleType")}>
-            <Text style={styles.sectionLink}>All Categories</Text>
+            <Text style={[styles.sectionLink, { color: themeColors.primary }]}>{t("home.allCategories")}</Text>
           </Pressable>
         </View>
 
@@ -456,6 +464,7 @@ export default function HomeScreen({ navigation, route }) {
           <Pressable
             style={[
               styles.primaryServiceCard,
+              { backgroundColor: themeColors.surface, borderColor: themeColors.line },
               shadows.soft,
               selectedServiceCategory === SERVICE_CATEGORIES.GOODS_TRANSPORT && styles.primaryServiceCardActive
             ]}
@@ -470,16 +479,16 @@ export default function HomeScreen({ navigation, route }) {
             }}
             disabled={isBookingDisabled}
           >
-            <View style={[styles.serviceIconCircle, { backgroundColor: colors.primarySoft }]}>
-              <MaterialCommunityIcons name="truck-fast-outline" size={26} color={colors.primary} />
+            <View style={[styles.serviceIconCircle, { backgroundColor: themeColors.primarySoft }]}>
+              <MaterialCommunityIcons name="truck-fast-outline" size={26} color={themeColors.primary} />
             </View>
-            <Text style={styles.serviceCardTitle}>Goods Loading & Transport</Text>
-            <Text style={styles.serviceCardDesc}>
-              Pickup, Mini Truck, Small, Medium & Heavy Trucks
+            <Text style={[styles.serviceCardTitle, { color: themeColors.text }]}>{t("home.goodsTitle")}</Text>
+            <Text style={[styles.serviceCardDesc, { color: themeColors.textMuted }]}>
+              {t("home.goodsDesc")}
             </Text>
             <View style={styles.serviceCardFooter}>
-              <Text style={styles.serviceCardCta}>Book Cargo</Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+              <Text style={[styles.serviceCardCta, { color: themeColors.primary }]}>{t("home.bookCargo")}</Text>
+              <Ionicons name="chevron-forward" size={14} color={themeColors.primary} />
             </View>
           </Pressable>
 
@@ -487,16 +496,17 @@ export default function HomeScreen({ navigation, route }) {
           <View
             style={[
               styles.primaryServiceCard,
+              { backgroundColor: themeColors.surface, borderColor: themeColors.line },
               shadows.soft,
               isPassengerCategory(selectedServiceCategory) && styles.primaryServiceCardActive
             ]}
           >
-            <View style={[styles.serviceIconCircle, { backgroundColor: "#E0F2FE" }]}>
-              <Ionicons name="car-sport-outline" size={26} color={colors.skyBlue} />
+            <View style={[styles.serviceIconCircle, { backgroundColor: themeColors.infoBg }]}>
+              <Ionicons name="car-sport-outline" size={26} color={themeColors.skyBlue} />
             </View>
-            <Text style={styles.serviceCardTitle}>Passenger Ride</Text>
-            <Text style={styles.serviceCardDesc}>
-              Quick EV Rickshaws & comfortable AC Taxis
+            <Text style={[styles.serviceCardTitle, { color: themeColors.text }]}>{t("home.passengerTitle")}</Text>
+            <Text style={[styles.serviceCardDesc, { color: themeColors.textMuted }]}>
+              {t("home.passengerDesc")}
             </Text>
             <View style={styles.passengerOptionsRow}>
               <Pressable

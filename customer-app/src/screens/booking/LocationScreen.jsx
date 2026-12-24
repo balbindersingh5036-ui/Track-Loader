@@ -17,8 +17,12 @@ import { colors, shadows } from "../../theme/theme";
 import RouteMap from "../../components/RouteMap";
 import routeService from "../../services/routeService";
 import { isPassengerCategory } from "../../utils/vehicleDisplay";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function LocationScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const bookingMode = route.params?.bookingMode || "instant";
   const returnTo = route.params?.returnTo || null;
   const viewOnly = route.params?.viewOnly === true;
@@ -275,19 +279,19 @@ export default function LocationScreen({ route, navigation }) {
 
     // Standard Booking Flow Mode -> continue to Ride/Goods Details
     if (!pickupObj) {
-      setError("Please enter or mark the pickup location.");
+      setError(t("location.errPickup"));
       return;
     }
     if (!dropObj) {
-      setError("Please enter or mark the drop-off location.");
+      setError(t("location.errDrop"));
       return;
     }
     if (calculatingRoute) {
-      setError("Please wait while the road distance is being calculated.");
+      setError(t("location.errCalculating"));
       return;
     }
     if (!routeData?.distanceKm || routeData.distanceKm <= 0) {
-      setError("Unable to calculate road distance between selected locations. Please adjust the pins.");
+      setError(t("location.errRoute"));
       return;
     }
 
@@ -308,13 +312,13 @@ export default function LocationScreen({ route, navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={["bottom"]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: themeColors.background }]} edges={["bottom"]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* INTERACTIVE FULL-WIDTH MAP (ONLY ON LOCATION SCREEN) */}
-        <View style={styles.mapContainer}>
+        <View style={[styles.mapContainer, { backgroundColor: themeColors.surfaceAlt, borderBottomColor: themeColors.line }]}>
           <RouteMap
             pickup={pickupCoords}
             drop={dropCoords}
@@ -328,8 +332,8 @@ export default function LocationScreen({ route, navigation }) {
 
           {/* Floating Map Mode & GPS Controls */}
           {!viewOnly ? (
-            <View style={styles.floatingControls}>
-              <View style={[styles.modeToggleGroup, shadows.soft]}>
+            <View style={[styles.floatingControls, { backgroundColor: themeColors.surface, borderTopColor: themeColors.lineLight }]}>
+              <View style={[styles.modeToggleGroup, { backgroundColor: themeColors.surfaceAlt }, shadows.soft]}>
                 <TouchableOpacity
                   style={[styles.modeTab, activePinMode === "pickup" && styles.modeTabActivePickup]}
                   onPress={() => setActivePinMode("pickup")}
@@ -337,10 +341,10 @@ export default function LocationScreen({ route, navigation }) {
                   <Ionicons
                     name="radio-button-on"
                     size={14}
-                    color={activePinMode === "pickup" ? colors.white : colors.primary}
+                    color={activePinMode === "pickup" ? themeColors.white : themeColors.primary}
                   />
-                  <Text style={[styles.modeTabText, activePinMode === "pickup" && styles.modeTabTextActive]}>
-                    Set Pickup
+                  <Text style={[styles.modeTabText, { color: themeColors.textMuted }, activePinMode === "pickup" && styles.modeTabTextActive]}>
+                    {t("location.setPickup")}
                   </Text>
                 </TouchableOpacity>
 
@@ -351,26 +355,26 @@ export default function LocationScreen({ route, navigation }) {
                   <Ionicons
                     name="location"
                     size={14}
-                    color={activePinMode === "drop" ? colors.white : colors.danger}
+                    color={activePinMode === "drop" ? themeColors.white : themeColors.danger}
                   />
-                  <Text style={[styles.modeTabText, activePinMode === "drop" && styles.modeTabTextActive]}>
-                    Set Drop
+                  <Text style={[styles.modeTabText, { color: themeColors.textMuted }, activePinMode === "drop" && styles.modeTabTextActive]}>
+                    {t("location.setDrop")}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               <TouchableOpacity
-                style={[styles.gpsButton, shadows.soft]}
+                style={[styles.gpsButton, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line }, shadows.soft]}
                 onPress={useCurrentLocation}
                 disabled={gpsLoading}
               >
                 {gpsLoading ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
+                  <ActivityIndicator size="small" color={themeColors.primary} />
                 ) : (
-                  <Ionicons name="navigate" size={16} color={colors.primary} />
+                  <Ionicons name="navigate" size={16} color={themeColors.primary} />
                 )}
-                <Text style={styles.gpsButtonText}>
-                  {gpsLoading ? "Locating..." : "Current"}
+                <Text style={[styles.gpsButtonText, { color: themeColors.primary }]}>
+                  {gpsLoading ? t("location.locating") : t("location.current")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -385,31 +389,31 @@ export default function LocationScreen({ route, navigation }) {
           showsVerticalScrollIndicator={false}
         >
           {routeData ? (
-            <View style={styles.routeStatsBox}>
+            <View style={[styles.routeStatsBox, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
               <View style={styles.routeStatItem}>
-                <Ionicons name="speedometer-outline" size={16} color={colors.primary} />
-                <Text style={styles.routeStatText}>
-                  Distance: <Text style={styles.boldText}>{routeData.distanceKm} km</Text>
+                <Ionicons name="speedometer-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.routeStatText, { color: themeColors.textMuted }]}>
+                  {t("location.distance")} <Text style={[styles.boldText, { color: themeColors.text }]}>{routeData.distanceKm} {t("common.km")}</Text>
                 </Text>
               </View>
-              <View style={styles.routeStatDivider} />
+              <View style={[styles.routeStatDivider, { backgroundColor: themeColors.line }]} />
               <View style={styles.routeStatItem}>
-                <Ionicons name="time-outline" size={16} color={colors.success} />
-                <Text style={styles.routeStatText}>
-                  Est. Time: <Text style={styles.boldText}>{routeData.durationFormatted}</Text>
+                <Ionicons name="time-outline" size={16} color={themeColors.success} />
+                <Text style={[styles.routeStatText, { color: themeColors.textMuted }]}>
+                  {t("location.estTime")} <Text style={[styles.boldText, { color: themeColors.text }]}>{routeData.durationFormatted}</Text>
                 </Text>
               </View>
             </View>
           ) : null}
 
-          <View style={[styles.addressCard, shadows.soft]}>
+          <View style={[styles.addressCard, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}>
             <View style={styles.inputGroup}>
               <View style={styles.fieldHeader}>
                 <View style={styles.iconCirclePickup}>
-                  <Ionicons name="radio-button-on" size={14} color={colors.primary} />
+                  <Ionicons name="radio-button-on" size={14} color={themeColors.primary} />
                 </View>
-                <Text style={styles.fieldLabel}>Pickup Location</Text>
-                <Text style={styles.coordsHint}>
+                <Text style={[styles.fieldLabel, { color: themeColors.text }]}>{t("location.pickupLocation")}</Text>
+                <Text style={[styles.coordsHint, { color: themeColors.textMuted }]}>
                   {pickupCoords.latitude.toFixed(4)}, {pickupCoords.longitude.toFixed(4)}
                 </Text>
               </View>
@@ -418,18 +422,18 @@ export default function LocationScreen({ route, navigation }) {
                 editable={!viewOnly}
                 onFocus={() => setActivePinMode("pickup")}
                 onChangeText={(txt) => handleAddressSearch(txt, "pickup")}
-                placeholder="Search pickup address or tap on map..."
+                placeholder={t("location.searchPickup")}
               />
               {pickupSuggestions.length > 0 ? (
-                <View style={styles.suggestionsList}>
+                <View style={[styles.suggestionsList, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
                   {pickupSuggestions.map((item, idx) => (
                     <TouchableOpacity
                       key={idx}
-                      style={styles.suggestionItem}
+                      style={[styles.suggestionItem, { borderBottomColor: themeColors.lineLight }]}
                       onPress={() => selectSuggestion(item, "pickup")}
                     >
-                      <Ionicons name="location-outline" size={15} color={colors.primary} />
-                      <Text style={styles.suggestionText} numberOfLines={2}>
+                      <Ionicons name="location-outline" size={15} color={themeColors.primary} />
+                      <Text style={[styles.suggestionText, { color: themeColors.text }]} numberOfLines={2}>
                         {item.displayName}
                       </Text>
                     </TouchableOpacity>
@@ -441,10 +445,10 @@ export default function LocationScreen({ route, navigation }) {
             <View style={styles.inputGroup}>
               <View style={styles.fieldHeader}>
                 <View style={styles.iconCircleDrop}>
-                  <Ionicons name="location" size={14} color={colors.danger} />
+                  <Ionicons name="location" size={14} color={themeColors.danger} />
                 </View>
-                <Text style={styles.fieldLabel}>Drop-Off Location</Text>
-                <Text style={styles.coordsHint}>
+                <Text style={[styles.fieldLabel, { color: themeColors.text }]}>{t("location.dropLocation")}</Text>
+                <Text style={[styles.coordsHint, { color: themeColors.textMuted }]}>
                   {dropCoords.latitude.toFixed(4)}, {dropCoords.longitude.toFixed(4)}
                 </Text>
               </View>
@@ -453,18 +457,18 @@ export default function LocationScreen({ route, navigation }) {
                 editable={!viewOnly}
                 onFocus={() => setActivePinMode("drop")}
                 onChangeText={(txt) => handleAddressSearch(txt, "drop")}
-                placeholder="Search destination address or tap on map..."
+                placeholder={t("location.searchDrop")}
               />
               {dropSuggestions.length > 0 ? (
-                <View style={styles.suggestionsList}>
+                <View style={[styles.suggestionsList, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
                   {dropSuggestions.map((item, idx) => (
                     <TouchableOpacity
                       key={idx}
-                      style={styles.suggestionItem}
+                      style={[styles.suggestionItem, { borderBottomColor: themeColors.lineLight }]}
                       onPress={() => selectSuggestion(item, "drop")}
                     >
-                      <Ionicons name="location-outline" size={15} color={colors.danger} />
-                      <Text style={styles.suggestionText} numberOfLines={2}>
+                      <Ionicons name="location-outline" size={15} color={themeColors.danger} />
+                      <Text style={[styles.suggestionText, { color: themeColors.text }]} numberOfLines={2}>
                         {item.displayName}
                       </Text>
                     </TouchableOpacity>
@@ -479,7 +483,7 @@ export default function LocationScreen({ route, navigation }) {
           <View style={styles.actionsRow}>
             {!viewOnly ? (
               <Button
-                title="Cancel"
+                title={t("common.cancel")}
                 secondary
                 onPress={() => navigation.goBack()}
                 style={{ flex: 0.4 }}
@@ -488,16 +492,16 @@ export default function LocationScreen({ route, navigation }) {
             <Button
               title={
                 viewOnly
-                  ? "Close Map"
+                  ? t("location.closeMap")
                   : calculatingRoute
-                    ? "Calculating..."
+                    ? t("location.calculating")
                     : returnTo
-                      ? "Confirm Location"
+                      ? t("location.confirmLocation")
                       : isPassengerRide
-                        ? "Confirm & Ride Details"
-                        : "Confirm & Continue"
+                        ? t("location.confirmRideDetails")
+                        : t("location.confirmContinue")
               }
-              icon={<Ionicons name="checkmark-circle-outline" size={18} color={colors.white} />}
+              icon={<Ionicons name="checkmark-circle-outline" size={18} color={themeColors.white} />}
               disabled={calculatingRoute}
               onPress={handleConfirm}
               style={{ flex: 1 }}

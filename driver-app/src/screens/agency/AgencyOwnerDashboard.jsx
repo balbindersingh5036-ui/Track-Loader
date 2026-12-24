@@ -18,6 +18,8 @@ import { matchesBookingFilter } from '../../utils/agencyBookings.mjs';
 
 // Unified Theme & Components
 import { theme } from './components/AgencyTheme';
+import { useAppTheme } from '../../store/ThemeContext';
+import { useLanguage } from '../../store/LanguageContext';
 import AgencyHeader from './components/AgencyHeader';
 import AgencyBottomNav from './components/AgencyBottomNav';
 import ToastBanner from './components/ToastBanner';
@@ -40,6 +42,8 @@ const errorMessage = (error) =>
 export default function AgencyOwnerDashboard({ user, initialAgency, refreshKey, onLogout }) {
   const { width: windowWidth } = useWindowDimensions();
   const isDesktop = windowWidth >= 900;
+  const { colors: themeColors, statusBarStyle } = useAppTheme();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('Overview');
   const [agency, setAgency] = useState(initialAgency || null);
   const [stats, setStats] = useState(null);
@@ -363,8 +367,8 @@ export default function AgencyOwnerDashboard({ user, initialAgency, refreshKey, 
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.surface} />
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.bg }]} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle={statusBarStyle} backgroundColor={themeColors.surface} />
 
       {/* TOP HEADER */}
       {isSubTab ? (

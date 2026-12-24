@@ -5,8 +5,12 @@ import bookingService from "../../services/bookingService";
 import { Button, Card, Heading, Screen, Status } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
 import { getCleanVehicleDisplayName, isPassengerCategory } from "../../utils/vehicleDisplay";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function BookingReceiptScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const initialBooking = route.params?.booking || {};
   const bookingId = initialBooking?._id || route.params?.bookingId;
   const [booking, setBooking] = useState(initialBooking);
@@ -36,13 +40,13 @@ export default function BookingReceiptScreen({ route, navigation }) {
         if (fresh) {
           setBooking(fresh);
           if (!fresh.startOtp) {
-            setOtpError("Trip Start OTP was not generated for this booking yet.");
+            setOtpError(t("receipt.otpNotGenerated"));
           }
         }
       })
       .catch(() => {
         if (active) {
-          setOtpError("Unable to load Trip Start OTP right now. Please try again.");
+          setOtpError(t("receipt.otpLoadFailed"));
         }
       })
       .finally(() => {
@@ -75,7 +79,7 @@ export default function BookingReceiptScreen({ route, navigation }) {
       }
       setNowMs(Date.now());
     } catch (err) {
-      setOtpError(err?.response?.data?.message || "Failed to generate Start OTP. Please try again.");
+      setOtpError(err?.response?.data?.message || t("receipt.otpGenerateFailed"));
     } finally {
       setGeneratingOtp(false);
     }
@@ -108,20 +112,20 @@ export default function BookingReceiptScreen({ route, navigation }) {
   return (
     <Screen>
       <Heading
-        title="Booking Receipt"
-        subtitle="Official transportation invoice summary."
+        title={t("receipt.title")}
+        subtitle={t("receipt.subtitle")}
       />
 
       <Card style={[styles.receiptCard, shadows.card]}>
         {/* INVOICE HEADER */}
         <View style={styles.invoiceHeader}>
           <View style={styles.brandRow}>
-            <View style={styles.logoBadge}>
-              <MaterialCommunityIcons name="truck-fast" size={20} color={colors.white} />
+            <View style={[styles.logoBadge, { backgroundColor: themeColors.primary }]}>
+              <MaterialCommunityIcons name="truck-fast" size={20} color={themeColors.white} />
             </View>
             <View style={{ minWidth: 0, flexShrink: 1 }}>
-              <Text style={styles.brandTitle}>LoadBalbin Logistics</Text>
-              <Text style={styles.invoiceSub}>Transport Receipt</Text>
+              <Text style={[styles.brandTitle, { color: themeColors.text }]}>{t("receipt.brandTitle")}</Text>
+              <Text style={[styles.invoiceSub, { color: themeColors.textMuted }]}>{t("receipt.receiptLabel")}</Text>
             </View>
           </View>
           <Status
@@ -132,55 +136,55 @@ export default function BookingReceiptScreen({ route, navigation }) {
           />
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: themeColors.line }]} />
 
         {/* BOOKING META */}
         <View style={styles.metaGrid}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Booking Reference</Text>
-            <Text style={styles.metaValue}>{booking.bookingId || "—"}</Text>
+            <Text style={[styles.metaLabel, { color: themeColors.textMuted }]}>{t("receipt.bookingReference")}</Text>
+            <Text style={[styles.metaValue, { color: themeColors.text }]}>{booking.bookingId || "—"}</Text>
           </View>
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Date Issued</Text>
-            <Text style={styles.metaValue}>
+            <Text style={[styles.metaLabel, { color: themeColors.textMuted }]}>{t("receipt.dateIssued")}</Text>
+            <Text style={[styles.metaValue, { color: themeColors.text }]}>
               {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : "—"}
             </Text>
           </View>
         </View>
 
         {/* ROUTE SECTION */}
-        <View style={styles.sectionBox}>
-          <Text style={styles.sectionLabel}>Route Specifications</Text>
+        <View style={[styles.sectionBox, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Text style={[styles.sectionLabel, { color: themeColors.textMuted }]}>{t("receipt.routeSpecs")}</Text>
           <View style={styles.routeItem}>
-            <Ionicons name="radio-button-on" size={13} color={colors.primary} />
-            <Text style={styles.routeVal} numberOfLines={2}>
-              {booking.pickup?.address || "Pickup address not specified"}
+            <Ionicons name="radio-button-on" size={13} color={themeColors.primary} />
+            <Text style={[styles.routeVal, { color: themeColors.text }]} numberOfLines={2}>
+              {booking.pickup?.address || t("receipt.pickupMissing")}
             </Text>
           </View>
           <View style={styles.routeItem}>
-            <Ionicons name="location" size={13} color={colors.danger} />
-            <Text style={styles.routeVal} numberOfLines={2}>
-              {booking.drop?.address || "Drop address not specified"}
+            <Ionicons name="location" size={13} color={themeColors.danger} />
+            <Text style={[styles.routeVal, { color: themeColors.text }]} numberOfLines={2}>
+              {booking.drop?.address || t("receipt.dropMissing")}
             </Text>
           </View>
         </View>
 
         {/* CARGO & VEHICLE SECTION */}
-        <View style={styles.sectionBox}>
-          <Text style={styles.sectionLabel}>Transport Details</Text>
+        <View style={[styles.sectionBox, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Text style={[styles.sectionLabel, { color: themeColors.textMuted }]}>{t("receipt.transportDetails")}</Text>
           <View style={styles.specRow}>
-            <Text style={styles.specKey}>Vehicle:</Text>
-            <Text style={styles.specVal}>
+            <Text style={[styles.specKey, { color: themeColors.textMuted }]}>{t("receipt.vehicle")}</Text>
+            <Text style={[styles.specVal, { color: themeColors.text }]}>
               {getCleanVehicleDisplayName(booking, booking.vehicleType)}
             </Text>
           </View>
           <View style={styles.specRow}>
-            <Text style={styles.specKey}>Cargo Description:</Text>
-            <Text style={styles.specVal}>{booking.goods || "General cargo"}</Text>
+            <Text style={[styles.specKey, { color: themeColors.textMuted }]}>{t("receipt.cargoDesc")}</Text>
+            <Text style={[styles.specVal, { color: themeColors.text }]}>{booking.goods || t("receipt.generalCargo")}</Text>
           </View>
           <View style={styles.specRow}>
-            <Text style={styles.specKey}>Total Weight:</Text>
-            <Text style={styles.specVal}>
+            <Text style={[styles.specKey, { color: themeColors.textMuted }]}>{t("receipt.totalWeight")}</Text>
+            <Text style={[styles.specVal, { color: themeColors.text }]}>
               {booking.weight?.value || 0} {booking.weight?.unit || "kg"}
             </Text>
           </View>
@@ -188,20 +192,20 @@ export default function BookingReceiptScreen({ route, navigation }) {
 
         {/* TRIP START OTP (EV PASSENGER & TAXI ONLY, ACCEPTED STATUS) */}
         {showStartOtp ? (
-          <View style={styles.otpSection}>
+          <View style={[styles.otpSection, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }]}>
             <View style={styles.otpHeaderRow}>
               <View style={styles.otpTitleGroup}>
-                <Ionicons name="key-outline" size={16} color={colors.primary} />
-                <Text style={styles.otpSectionLabel}>TRIP START OTP</Text>
+                <Ionicons name="key-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.otpSectionLabel, { color: themeColors.primary }]}>{t("booking.tripStartOtp")}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Copy OTP"
+                accessibilityLabel={t("booking.copyOtp")}
                 onPress={handleCopyOtp}
-                style={styles.copyOtpBtn}
+                style={[styles.copyOtpBtn, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}
               >
-                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={colors.primary} />
-                <Text style={styles.copyOtpText}>{copied ? "Copied" : "Copy OTP"}</Text>
+                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={themeColors.primary} />
+                <Text style={[styles.copyOtpText, { color: themeColors.primary }]}>{copied ? t("common.copied") : t("booking.copyOtp")}</Text>
               </Pressable>
             </View>
 
@@ -210,42 +214,42 @@ export default function BookingReceiptScreen({ route, navigation }) {
                 .slice(0, 6)
                 .split("")
                 .map((digit, idx) => (
-                  <View key={`${idx}-${digit}`} style={styles.otpDigitBox}>
-                    <Text style={styles.otpDigitText}>{digit}</Text>
+                  <View key={`${idx}-${digit}`} style={[styles.otpDigitBox, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
+                    <Text style={[styles.otpDigitText, { color: themeColors.text }]}>{digit}</Text>
                   </View>
                 ))}
             </View>
 
-            <Text style={styles.otpMessage}>
-              Share this OTP with your driver to start your trip.
+            <Text style={[styles.otpMessage, { color: themeColors.text }]}>
+              {t("booking.shareOtpMessage")}
             </Text>
 
             {booking.startOtpExpiresAt ? (
-              <Text style={styles.otpExpiry}>
-                Valid until {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              <Text style={[styles.otpExpiry, { color: themeColors.textMuted }]}>
+                {t("receipt.validUntil")} {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </Text>
             ) : null}
           </View>
         ) : isAccepted ? (
-          <View style={styles.otpMissingBox}>
+          <View style={[styles.otpMissingBox, { backgroundColor: themeColors.warningBg, borderColor: themeColors.warningBorder }]}>
             {otpLoading ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
+                <ActivityIndicator size="small" color={themeColors.primary} />
+                <Text style={[styles.otpMissingText, { color: themeColors.warningText }]}>{t("receipt.loadingOtp")}</Text>
               </View>
             ) : (
               <View style={{ gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                  <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
-                  <Text style={styles.otpMissingText}>
-                    {otpError || (isOtpExpired ? "Your Trip Start OTP has expired." : "No active Trip Start OTP found for this booking.")}
+                  <Ionicons name="alert-circle-outline" size={16} color={themeColors.warningText || "#B54708"} />
+                  <Text style={[styles.otpMissingText, { color: themeColors.warningText }]}>
+                    {otpError || (isOtpExpired ? t("receipt.otpExpired") : t("receipt.otpMissing"))}
                   </Text>
                 </View>
                 <Button
-                  title="Generate Start OTP"
+                  title={t("booking.generateStartOtp")}
                   loading={generatingOtp}
                   disabled={generatingOtp}
-                  icon={<Ionicons name="refresh-outline" size={16} color={colors.white} />}
+                  icon={<Ionicons name="refresh-outline" size={16} color={themeColors.white} />}
                   onPress={handleGenerateStartOtp}
                 />
               </View>
@@ -253,24 +257,24 @@ export default function BookingReceiptScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: themeColors.line }]} />
 
         {/* TRIP START OTP (EV PASSENGER & TAXI ONLY, ACCEPTED STATUS) */}
         {showStartOtp ? (
-          <View style={styles.otpSection}>
+          <View style={[styles.otpSection, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }]}>
             <View style={styles.otpHeaderRow}>
               <View style={styles.otpTitleGroup}>
-                <Ionicons name="key-outline" size={16} color={colors.primary} />
-                <Text style={styles.otpSectionLabel}>TRIP START OTP</Text>
+                <Ionicons name="key-outline" size={16} color={themeColors.primary} />
+                <Text style={[styles.otpSectionLabel, { color: themeColors.primary }]}>{t("booking.tripStartOtp")}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Copy OTP"
+                accessibilityLabel={t("booking.copyOtp")}
                 onPress={handleCopyOtp}
-                style={styles.copyOtpBtn}
+                style={[styles.copyOtpBtn, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}
               >
-                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={colors.primary} />
-                <Text style={styles.copyOtpText}>{copied ? "Copied" : "Copy OTP"}</Text>
+                <Ionicons name={copied ? "checkmark" : "copy-outline"} size={14} color={themeColors.primary} />
+                <Text style={[styles.copyOtpText, { color: themeColors.primary }]}>{copied ? t("common.copied") : t("booking.copyOtp")}</Text>
               </Pressable>
             </View>
 
@@ -279,42 +283,42 @@ export default function BookingReceiptScreen({ route, navigation }) {
                 .slice(0, 6)
                 .split("")
                 .map((digit, idx) => (
-                  <View key={`${idx}-${digit}`} style={styles.otpDigitBox}>
-                    <Text style={styles.otpDigitText}>{digit}</Text>
+                  <View key={`${idx}-${digit}`} style={[styles.otpDigitBox, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
+                    <Text style={[styles.otpDigitText, { color: themeColors.text }]}>{digit}</Text>
                   </View>
                 ))}
             </View>
 
-            <Text style={styles.otpMessage}>
-              Share this OTP with your driver to start your trip.
+            <Text style={[styles.otpMessage, { color: themeColors.text }]}>
+              {t("booking.shareOtpMessage")}
             </Text>
 
             {booking.startOtpExpiresAt ? (
-              <Text style={styles.otpExpiry}>
-                Valid until {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              <Text style={[styles.otpExpiry, { color: themeColors.textMuted }]}>
+                {t("receipt.validUntil")} {new Date(booking.startOtpExpiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </Text>
             ) : null}
           </View>
         ) : isAccepted ? (
-          <View style={styles.otpMissingBox}>
+          <View style={[styles.otpMissingBox, { backgroundColor: themeColors.warningBg, borderColor: themeColors.warningBorder }]}>
             {otpLoading ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.otpMissingText}>Loading Trip Start OTP…</Text>
+                <ActivityIndicator size="small" color={themeColors.primary} />
+                <Text style={[styles.otpMissingText, { color: themeColors.warningText }]}>{t("receipt.loadingOtp")}</Text>
               </View>
             ) : (
               <View style={{ gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                  <Ionicons name="alert-circle-outline" size={16} color={colors.warningText || "#B54708"} />
-                  <Text style={styles.otpMissingText}>
-                    {otpError || (isOtpExpired ? "Your Trip Start OTP has expired." : "No active Trip Start OTP found for this booking.")}
+                  <Ionicons name="alert-circle-outline" size={16} color={themeColors.warningText || "#B54708"} />
+                  <Text style={[styles.otpMissingText, { color: themeColors.warningText }]}>
+                    {otpError || (isOtpExpired ? t("receipt.otpExpired") : t("receipt.otpMissing"))}
                   </Text>
                 </View>
                 <Button
-                  title="Generate Start OTP"
+                  title={t("booking.generateStartOtp")}
                   loading={generatingOtp}
                   disabled={generatingOtp}
-                  icon={<Ionicons name="refresh-outline" size={16} color={colors.white} />}
+                  icon={<Ionicons name="refresh-outline" size={16} color={themeColors.white} />}
                   onPress={handleGenerateStartOtp}
                 />
               </View>
@@ -323,26 +327,26 @@ export default function BookingReceiptScreen({ route, navigation }) {
         ) : null}
 
         {/* FARE BREAKDOWN */}
-        <View style={styles.fareBreakdown}>
+        <View style={[styles.fareBreakdown, { backgroundColor: themeColors.surfaceAlt }]}>
           <View style={styles.fareRow}>
-            <Text style={styles.fareLabel}>Estimated Total Amount</Text>
-            <Text style={styles.fareTotal}>₹{booking.estimatedFare || 0}</Text>
+            <Text style={[styles.fareLabel, { color: themeColors.textMuted }]}>{t("receipt.estimatedTotalAmount")}</Text>
+            <Text style={[styles.fareTotal, { color: themeColors.text }]}>₹{booking.estimatedFare || 0}</Text>
           </View>
           <View style={styles.fareRow}>
-            <Text style={styles.paymentStatusLabel}>Payment Status</Text>
-            <Text style={styles.paymentStatusVal}>
-              {(booking.paymentStatus || "Pending").toUpperCase()}
+            <Text style={[styles.paymentStatusLabel, { color: themeColors.textMuted }]}>{t("receipt.paymentStatus")}</Text>
+            <Text style={[styles.paymentStatusVal, { color: themeColors.primary }]}>
+              {(booking.paymentStatus || t("booking.paymentStatuses.pending")).toUpperCase()}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.disclaimer}>
-          This digital receipt verifies booking initiation. Tax invoices are provided upon journey completion.
+        <Text style={[styles.disclaimer, { color: themeColors.textMuted }]}>
+          {t("receipt.disclaimer")}
         </Text>
       </Card>
 
       <Button
-        title="Back to Booking Details"
+        title={t("receipt.backToDetails")}
         onPress={() => navigation.goBack()}
         style={{ marginTop: 8 }}
       />

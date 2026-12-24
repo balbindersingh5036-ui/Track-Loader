@@ -26,8 +26,12 @@ import {
   Status
 } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function SupportScreen({ route }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [supportPhone, setSupportPhone] = useState(route?.params?.supportPhone || "");
   const [supportEmail, setSupportEmail] = useState(route?.params?.supportEmail || "");
   const [bookingId, setBookingId] = useState("");
@@ -92,7 +96,7 @@ export default function SupportScreen({ route }) {
     setError("");
     setNotice("");
     if (!subject.trim() || !description.trim()) {
-      setError("Please fill out both the subject and issue description.");
+      setError(t("support.validationError"));
       return;
     }
     setSubmitting(true);
@@ -111,7 +115,7 @@ export default function SupportScreen({ route }) {
       setSubject("");
       setDescription("");
       setBookingId("");
-      setNotice("Your complaint ticket has been submitted. Our support team will review it.");
+      setNotice(t("support.submittedNotice"));
       await loadComplaints();
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -138,27 +142,27 @@ export default function SupportScreen({ route }) {
   return (
     <Screen>
       <Heading
-        title="Support & Inquiries"
-        subtitle="Contact our customer service team or file a complaint ticket."
+        title={t("support.title")}
+        subtitle={t("support.subtitle")}
       />
 
       {/* SUPPORT DIRECT CONTACT */}
       <Card>
-        <Text style={styles.cardHeaderTitle}>Contact Customer Support</Text>
+        <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("support.contactTitle")}</Text>
         <View style={styles.contactRow}>
-          <View style={styles.contactItem}>
-            <Ionicons name="call-outline" size={18} color={colors.primary} />
+          <View style={[styles.contactItem, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Ionicons name="call-outline" size={18} color={themeColors.primary} />
             <View>
-              <Text style={styles.contactLabel}>Helpline</Text>
-              <Text style={styles.contactVal}>{supportPhone || "+91 99999 99999"}</Text>
+              <Text style={[styles.contactLabel, { color: themeColors.textMuted }]}>{t("support.helpline")}</Text>
+              <Text style={[styles.contactVal, { color: themeColors.text }]}>{supportPhone || "+91 99999 99999"}</Text>
             </View>
           </View>
 
-          <View style={styles.contactItem}>
-            <Ionicons name="mail-outline" size={18} color={colors.primary} />
+          <View style={[styles.contactItem, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Ionicons name="mail-outline" size={18} color={themeColors.primary} />
             <View>
-              <Text style={styles.contactLabel}>Email</Text>
-              <Text style={styles.contactVal}>{supportEmail || "support@loadbalbin.com"}</Text>
+              <Text style={[styles.contactLabel, { color: themeColors.textMuted }]}>{t("support.email")}</Text>
+              <Text style={[styles.contactVal, { color: themeColors.text }]}>{supportEmail || "support@loadbalbin.com"}</Text>
             </View>
           </View>
         </View>
@@ -166,22 +170,22 @@ export default function SupportScreen({ route }) {
 
       {/* COMPLAINT SUBMISSION FORM */}
       <Card>
-        <Text style={styles.cardHeaderTitle}>Submit a Complaint Ticket</Text>
-        <Text style={styles.cardHeaderSub}>
-          Experiencing an issue with a delivery or driver? Let us know.
+        <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("support.submitTitle")}</Text>
+        <Text style={[styles.cardHeaderSub, { color: themeColors.textMuted }]}>
+          {t("support.submitSub")}
         </Text>
 
         {/* BOOKING SELECTION HELPER */}
         <View style={styles.bookingSelectSection}>
           <View style={styles.bookingHeaderRow}>
-            <Text style={styles.fieldLabel}>Booking Number (Optional)</Text>
+            <Text style={[styles.fieldLabel, { color: themeColors.textMuted }]}>{t("support.bookingNumberOptional")}</Text>
             {myBookings.length > 0 && (
               <Pressable
-                style={styles.pickBookingButton}
+                style={[styles.pickBookingButton, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line }]}
                 onPress={() => setBookingPickerVisible(true)}
               >
-                <Ionicons name="list-outline" size={14} color={colors.primary} />
-                <Text style={styles.pickBookingText}>Select from My Bookings</Text>
+                <Ionicons name="list-outline" size={14} color={themeColors.primary} />
+                <Text style={[styles.pickBookingText, { color: themeColors.primary }]}>{t("support.selectFromBookings")}</Text>
               </Pressable>
             )}
           </View>
@@ -189,49 +193,49 @@ export default function SupportScreen({ route }) {
           <Field
             value={bookingId}
             onChangeText={setBookingId}
-            placeholder="e.g. BOOKING-0026 or leave blank"
-            icon={<Ionicons name="barcode-outline" size={18} color={colors.textMuted} />}
+            placeholder={t("support.bookingPlaceholder")}
+            icon={<Ionicons name="barcode-outline" size={18} color={themeColors.textMuted} />}
           />
 
           {bookingId.trim() ? (
-            <View style={styles.selectedBookingBadge}>
-              <Ionicons name="checkmark-circle" size={14} color={colors.success} />
-              <Text style={styles.selectedBookingText}>
-                Linked to: <Text style={{ fontWeight: "700" }}>{bookingId.trim()}</Text>
+            <View style={[styles.selectedBookingBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+              <Ionicons name="checkmark-circle" size={14} color={themeColors.success} />
+              <Text style={[styles.selectedBookingText, { color: themeColors.text }]}>
+                {t("support.linkedTo")} <Text style={{ fontWeight: "700" }}>{bookingId.trim()}</Text>
               </Text>
               <Pressable onPress={() => setBookingId("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+                <Ionicons name="close-circle" size={16} color={themeColors.textMuted} />
               </Pressable>
             </View>
           ) : (
-            <Text style={styles.unlinkedHint}>
-              No booking selected — this ticket will be filed as a general inquiry.
+            <Text style={[styles.unlinkedHint, { color: themeColors.textMuted }]}>
+              {t("support.unlinkedHint")}
             </Text>
           )}
         </View>
 
         <Field
-          label="Subject / Topic"
+          label={t("support.subjectLabel")}
           value={subject}
           onChangeText={setSubject}
-          placeholder="Brief summary of the issue"
-          icon={<Ionicons name="alert-circle-outline" size={18} color={colors.textMuted} />}
+          placeholder={t("support.subjectPlaceholder")}
+          icon={<Ionicons name="alert-circle-outline" size={18} color={themeColors.textMuted} />}
         />
 
         <Field
-          label="Detailed Description"
+          label={t("support.descLabel")}
           value={description}
           onChangeText={setDescription}
           multiline
-          placeholder="Describe what happened with as much detail as possible..."
-          icon={<Ionicons name="document-text-outline" size={18} color={colors.textMuted} />}
+          placeholder={t("support.descPlaceholder")}
+          icon={<Ionicons name="document-text-outline" size={18} color={themeColors.textMuted} />}
         />
 
         {error ? <Notice message={error} /> : null}
         {notice ? <Notice message={notice} tone="success" /> : null}
 
         <Button
-          title="Submit Complaint Ticket"
+          title={t("support.submitButton")}
           loading={submitting}
           disabled={!subject.trim() || !description.trim()}
           onPress={submitComplaint}
@@ -241,18 +245,18 @@ export default function SupportScreen({ route }) {
 
       {/* PAST COMPLAINTS HISTORY */}
       <Heading
-        title="My Tickets"
-        subtitle="Recent complaints and support responses."
+        title={t("support.myTickets")}
+        subtitle={t("support.myTicketsSub")}
         style={{ marginTop: 6 }}
       />
 
       {loading ? (
-        <Loading label="Loading complaints..." />
+        <Loading label={t("support.loadingComplaints")} />
       ) : complaints.length === 0 ? (
         <Empty
           icon="checkmark-circle-outline"
-          title="No Active Complaints"
-          detail="You haven't filed any support complaints."
+          title={t("support.noComplaintsTitle")}
+          detail={t("support.noComplaintsDetail")}
         />
       ) : (
         <View style={styles.complaintList}>
@@ -263,14 +267,14 @@ export default function SupportScreen({ route }) {
             return (
               <Pressable
                 key={item._id}
-                style={[styles.complaintCard, shadows.soft]}
+                style={[styles.complaintCard, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}
                 onPress={() => openDetails(item)}
               >
                 {/* TICKET ID & STATUS HEADER */}
                 <View style={styles.complaintTopRow}>
-                  <View style={styles.ticketIdBadge}>
-                    <Ionicons name="pricetag-outline" size={13} color={colors.textMuted} />
-                    <Text style={styles.ticketIdText}>Ticket ID: {ticketIdText}</Text>
+                  <View style={[styles.ticketIdBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+                    <Ionicons name="pricetag-outline" size={13} color={themeColors.textMuted} />
+                    <Text style={[styles.ticketIdText, { color: themeColors.textMuted }]}>{t("support.ticketId")} {ticketIdText}</Text>
                   </View>
                   <Status value={item.status} />
                 </View>
@@ -280,43 +284,43 @@ export default function SupportScreen({ route }) {
                   <Ionicons
                     name={bookingNumber ? "cube-outline" : "information-circle-outline"}
                     size={14}
-                    color={bookingNumber ? colors.primary : colors.textMuted}
+                    color={bookingNumber ? themeColors.primary : themeColors.textMuted}
                   />
                   {bookingNumber ? (
-                    <Text style={styles.bookingNumberActive}>
-                      Booking Number: <Text style={styles.bookingNumberBold}>{bookingNumber}</Text>
+                    <Text style={[styles.bookingNumberActive, { color: themeColors.text }]}>
+                      {t("support.bookingNumber")} <Text style={styles.bookingNumberBold}>{bookingNumber}</Text>
                     </Text>
                   ) : (
-                    <Text style={styles.bookingNumberUnlinked}>Not linked to a booking</Text>
+                    <Text style={[styles.bookingNumberUnlinked, { color: themeColors.textMuted }]}>{t("support.notLinked")}</Text>
                   )}
                 </View>
 
                 {/* SUBJECT */}
-                <Text style={styles.complaintSubject} numberOfLines={1}>
+                <Text style={[styles.complaintSubject, { color: themeColors.text }]} numberOfLines={1}>
                   {item.subject}
                 </Text>
 
                 {/* DESCRIPTION */}
-                <Text style={styles.complaintDesc} numberOfLines={2}>
+                <Text style={[styles.complaintDesc, { color: themeColors.textMuted }]} numberOfLines={2}>
                   {item.description}
                 </Text>
 
                 {/* ADMIN RESPONSE (IF ANY) */}
                 {item.adminResponse ? (
-                  <View style={styles.responseBox}>
-                    <Text style={styles.responseLabel}>Support response received</Text>
-                    <Text style={styles.responseText} numberOfLines={2}>
+                  <View style={[styles.responseBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                    <Text style={[styles.responseLabel, { color: themeColors.primary }]}>{t("support.responseReceived")}</Text>
+                    <Text style={[styles.responseText, { color: themeColors.text }]} numberOfLines={2}>
                       {item.adminResponse}
                     </Text>
                   </View>
                 ) : null}
 
                 {/* FOOTER */}
-                <View style={styles.complaintFooter}>
-                  <Text style={styles.complaintDate}>
+                <View style={[styles.complaintFooter, { borderTopColor: themeColors.lineLight }]}>
+                  <Text style={[styles.complaintDate, { color: themeColors.textMuted }]}>
                     {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ""}
                   </Text>
-                  <Text style={styles.viewDetailsLink}>View Details →</Text>
+                  <Text style={[styles.viewDetailsLink, { color: themeColors.primary }]}>{t("support.viewDetails")}</Text>
                 </View>
               </Pressable>
             );
@@ -332,19 +336,19 @@ export default function SupportScreen({ route }) {
         onRequestClose={() => setBookingPickerVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, shadows.medium]}>
+          <View style={[styles.modalCard, { backgroundColor: themeColors.surface }, shadows.medium]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select a Booking</Text>
+              <Text style={[styles.modalTitle, { color: themeColors.text }]}>{t("support.selectBookingTitle")}</Text>
               <Pressable
                 onPress={() => setBookingPickerVisible(false)}
                 hitSlop={12}
                 style={styles.modalCloseBtn}
               >
-                <Ionicons name="close" size={20} color={colors.text} />
+                <Ionicons name="close" size={20} color={themeColors.text} />
               </Pressable>
             </View>
-            <Text style={styles.modalSubtitle}>
-              Link your complaint directly to one of your recent deliveries.
+            <Text style={[styles.modalSubtitle, { color: themeColors.textMuted }]}>
+              {t("support.selectBookingSub")}
             </Text>
 
             <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
@@ -352,7 +356,8 @@ export default function SupportScreen({ route }) {
               <Pressable
                 style={[
                   styles.bookingItem,
-                  !bookingId.trim() && styles.bookingItemSelected
+                  { borderColor: themeColors.line },
+                  !bookingId.trim() && [styles.bookingItemSelected, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }]
                 ]}
                 onPress={() => {
                   setBookingId("");
@@ -360,13 +365,13 @@ export default function SupportScreen({ route }) {
                 }}
               >
                 <View style={styles.bookingItemContent}>
-                  <Text style={styles.bookingItemTitle}>General Inquiry / No Booking</Text>
-                  <Text style={styles.bookingItemSub}>
-                    File ticket without linking to a specific delivery
+                  <Text style={[styles.bookingItemTitle, { color: themeColors.text }]}>{t("support.generalInquiry")}</Text>
+                  <Text style={[styles.bookingItemSub, { color: themeColors.textMuted }]}>
+                    {t("support.generalInquirySub")}
                   </Text>
                 </View>
                 {!bookingId.trim() && (
-                  <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                  <Ionicons name="checkmark-circle" size={18} color={themeColors.primary} />
                 )}
               </Pressable>
 
@@ -377,7 +382,11 @@ export default function SupportScreen({ route }) {
                 return (
                   <Pressable
                     key={b._id}
-                    style={[styles.bookingItem, isSelected && styles.bookingItemSelected]}
+                    style={[
+                      styles.bookingItem,
+                      { borderColor: themeColors.line },
+                      isSelected && [styles.bookingItemSelected, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }]
+                    ]}
                     onPress={() => {
                       setBookingId(b.bookingId || String(b._id));
                       setBookingPickerVisible(false);
@@ -385,15 +394,15 @@ export default function SupportScreen({ route }) {
                   >
                     <View style={styles.bookingItemContent}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                        <Text style={styles.bookingItemCode}>{b.bookingId || b._id}</Text>
-                        <Text style={styles.bookingItemStatus}>({b.bookingStatus || "pending"})</Text>
+                        <Text style={[styles.bookingItemCode, { color: themeColors.text }]}>{b.bookingId || b._id}</Text>
+                        <Text style={[styles.bookingItemStatus, { color: themeColors.textMuted }]}>({b.bookingStatus || "pending"})</Text>
                       </View>
-                      <Text style={styles.bookingItemSub} numberOfLines={1}>
+                      <Text style={[styles.bookingItemSub, { color: themeColors.textMuted }]} numberOfLines={1}>
                         {b.vehicleType ? b.vehicleType.toUpperCase() : "Delivery"} • {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : ""}
                       </Text>
                     </View>
                     {isSelected && (
-                      <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                      <Ionicons name="checkmark-circle" size={18} color={themeColors.primary} />
                     )}
                   </Pressable>
                 );
@@ -411,14 +420,14 @@ export default function SupportScreen({ route }) {
         onRequestClose={() => setDetailModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.detailModalCard, shadows.medium]}>
+          <View style={[styles.detailModalCard, { backgroundColor: themeColors.surface }, shadows.medium]}>
             {selectedTicket && (
               <>
                 <View style={styles.modalHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.modalTitle}>Ticket Details</Text>
-                    <Text style={styles.detailTicketId}>
-                      Ticket ID: {getTicketDisplayId(selectedTicket)}
+                    <Text style={[styles.modalTitle, { color: themeColors.text }]}>{t("support.ticketDetailsTitle")}</Text>
+                    <Text style={[styles.detailTicketId, { color: themeColors.textMuted }]}>
+                      {t("support.ticketId")} {getTicketDisplayId(selectedTicket)}
                     </Text>
                   </View>
                   <Pressable
@@ -426,35 +435,35 @@ export default function SupportScreen({ route }) {
                     hitSlop={12}
                     style={styles.modalCloseBtn}
                   >
-                    <Ionicons name="close" size={20} color={colors.text} />
+                    <Ionicons name="close" size={20} color={themeColors.text} />
                   </Pressable>
                 </View>
 
                 <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
                   {/* BOOKING NUMBER BADGE */}
                   <View style={styles.detailSectionBox}>
-                    <Text style={styles.detailSectionLabel}>Associated Delivery</Text>
+                    <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("support.associatedDelivery")}</Text>
                     {getBookingDisplayNumber(selectedTicket) ? (
                       <View style={styles.detailBookingRow}>
-                        <Ionicons name="cube-outline" size={16} color={colors.primary} />
-                        <Text style={styles.detailBookingVal}>
-                          Booking Number: <Text style={{ fontWeight: "700" }}>{getBookingDisplayNumber(selectedTicket)}</Text>
+                        <Ionicons name="cube-outline" size={16} color={themeColors.primary} />
+                        <Text style={[styles.detailBookingVal, { color: themeColors.text }]}>
+                          {t("support.bookingNumber")} <Text style={{ fontWeight: "700" }}>{getBookingDisplayNumber(selectedTicket)}</Text>
                         </Text>
                       </View>
                     ) : (
-                      <Text style={styles.bookingNumberUnlinked}>Not linked to a booking</Text>
+                      <Text style={[styles.bookingNumberUnlinked, { color: themeColors.textMuted }]}>{t("support.notLinked")}</Text>
                     )}
                   </View>
 
                   {/* STATUS & DATE */}
                   <View style={styles.detailMetaGrid}>
                     <View style={styles.detailMetaItem}>
-                      <Text style={styles.detailSectionLabel}>Status</Text>
+                      <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("common.status")}</Text>
                       <Status value={selectedTicket.status} />
                     </View>
                     <View style={styles.detailMetaItem}>
-                      <Text style={styles.detailSectionLabel}>Submitted On</Text>
-                      <Text style={styles.detailMetaValue}>
+                      <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("support.submittedOn")}</Text>
+                      <Text style={[styles.detailMetaValue, { color: themeColors.text }]}>
                         {selectedTicket.createdAt ? new Date(selectedTicket.createdAt).toLocaleString() : "—"}
                       </Text>
                     </View>
@@ -462,31 +471,31 @@ export default function SupportScreen({ route }) {
 
                   {/* SUBJECT */}
                   <View style={styles.detailSectionBox}>
-                    <Text style={styles.detailSectionLabel}>Subject</Text>
-                    <Text style={styles.detailSubjectText}>{selectedTicket.subject}</Text>
+                    <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("support.subject")}</Text>
+                    <Text style={[styles.detailSubjectText, { color: themeColors.text }]}>{selectedTicket.subject}</Text>
                   </View>
 
                   {/* DESCRIPTION */}
                   <View style={styles.detailSectionBox}>
-                    <Text style={styles.detailSectionLabel}>Description</Text>
-                    <Text style={styles.detailDescText}>{selectedTicket.description}</Text>
+                    <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("support.description")}</Text>
+                    <Text style={[styles.detailDescText, { color: themeColors.text }]}>{selectedTicket.description}</Text>
                   </View>
 
                   {/* SUPPORT RESPONSE */}
                   <View style={styles.detailSectionBox}>
-                    <Text style={styles.detailSectionLabel}>Support Response</Text>
+                    <Text style={[styles.detailSectionLabel, { color: themeColors.textMuted }]}>{t("support.supportResponse")}</Text>
                     {selectedTicket.adminResponse ? (
-                      <View style={styles.responseBox}>
-                        <Text style={styles.responseText}>{selectedTicket.adminResponse}</Text>
+                      <View style={[styles.responseBox, { backgroundColor: themeColors.surfaceAlt }]}>
+                        <Text style={[styles.responseText, { color: themeColors.text }]}>{selectedTicket.adminResponse}</Text>
                       </View>
                     ) : (
-                      <Text style={styles.detailAwaitingText}>(Awaiting review by customer support)</Text>
+                      <Text style={[styles.detailAwaitingText, { color: themeColors.textMuted }]}>{t("support.awaitingReview")}</Text>
                     )}
                   </View>
                 </ScrollView>
 
                 <Button
-                  title="Close"
+                  title={t("common.close")}
                   onPress={() => setDetailModalVisible(false)}
                   style={{ marginTop: 14 }}
                 />

@@ -13,6 +13,8 @@ import { joinBookingRoom, subscribeToBookingEvents } from "../../services/socket
 import { getErrorMessage } from "../../utils/errorMessage";
 import { Button, Card, Empty, Heading, Loading, Notice, Screen, Status } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import {
   getCleanVehicleDisplayName,
   isEVVehicle,
@@ -31,6 +33,8 @@ const filterTabs = [
 ];
 
 export default function MyBookingsScreen({ navigation }) {
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const [bookings, setBookings] = useState([]);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
@@ -85,8 +89,8 @@ export default function MyBookingsScreen({ navigation }) {
       }}
     >
       <Heading
-        title="My Bookings"
-        subtitle="Manage and track your active and past shipments and passenger rides."
+        title={t("tabs.bookings")}
+        subtitle={t("profile.subtitle")}
         right={
           <Pressable
             style={styles.newBookingBtn}

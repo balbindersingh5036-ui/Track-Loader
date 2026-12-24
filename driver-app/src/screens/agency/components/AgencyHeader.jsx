@@ -3,6 +3,8 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
 import StatusBadge from './StatusBadge';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function AgencyHeader({
   agency,
@@ -11,12 +13,14 @@ export default function AgencyHeader({
   onOpenNotifications,
   onOpenProfile
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const agencyName = agency?.agencyName || user?.name || 'LoadBalbin Agency';
-  const ownerName = user?.name || user?.fullName || agency?.ownerName || 'Agency Partner';
+  const ownerName = user?.name || user?.fullName || agency?.ownerName || t('agency.welcomePartner');
   const approvalStatus = agency?.approvalStatus || 'pending';
 
   return (
-    <View style={styles.headerContainer}>
+    <View style={[styles.headerContainer, { backgroundColor: themeColors.navy || '#0B192C' }]}>
       <View style={styles.topRow}>
         <View style={styles.brandingBlock}>
           <View style={styles.logoRow}>
@@ -25,7 +29,7 @@ export default function AgencyHeader({
             </View>
             <Text style={styles.brandTitle}>LoadBalbin</Text>
             <View style={styles.agencyTag}>
-              <Text style={styles.agencyTagText}>AGENCY</Text>
+              <Text style={styles.agencyTagText}>{t('agency.badge')}</Text>
             </View>
           </View>
           <Text style={styles.agencyName} numberOfLines={1}>
@@ -36,7 +40,7 @@ export default function AgencyHeader({
         <View style={styles.actionButtons}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
+            accessibilityLabel={t('agencyTabs.notifications')}
             onPress={onOpenNotifications}
             style={({ pressed }) => [
               styles.iconButton,
@@ -55,7 +59,7 @@ export default function AgencyHeader({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Agency Profile and KYC"
+            accessibilityLabel={t('agencyTabs.profileKyc')}
             onPress={onOpenProfile}
             style={({ pressed }) => [
               styles.avatarButton,
@@ -74,10 +78,10 @@ export default function AgencyHeader({
           status={approvalStatus}
           label={
             approvalStatus === 'approved'
-              ? 'Agency Verified'
+              ? t('agency.verified')
               : approvalStatus === 'rejected'
-              ? 'Verification Rejected'
-              : 'Verification Pending Super Admin'
+              ? t('agency.rejected')
+              : t('agency.pending')
           }
           size="sm"
         />

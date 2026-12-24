@@ -3,8 +3,12 @@ import { Text, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Card, Screen, Status } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function BookingSuccessScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const booking = route.params?.booking;
   const isAlternativeAssigned =
     route.params?.alternativeAssigned ||
@@ -16,9 +20,9 @@ export default function BookingSuccessScreen({ route, navigation }) {
     return (
       <Screen>
         <Card style={styles.errorCard}>
-          <Text style={styles.errorTitle}>Booking Information Unavailable</Text>
+          <Text style={[styles.errorTitle, { color: themeColors.text }]}>{t("bookingSuccess.unavailableTitle")}</Text>
           <Button
-            title="View My Bookings"
+            title={t("bookingSuccess.viewMyBookings")}
             onPress={() => navigation.navigate("MainTabs", { screen: "Bookings" })}
           />
         </Card>
@@ -30,20 +34,20 @@ export default function BookingSuccessScreen({ route, navigation }) {
     <Screen edges={["top", "bottom"]}>
       <View style={styles.successHeader}>
         <View style={styles.iconBadge}>
-          <Ionicons name="checkmark-circle" size={54} color={colors.primary} />
+          <Ionicons name="checkmark-circle" size={54} color={themeColors.primary} />
         </View>
-        <Text style={styles.title}>Booking Confirmed!</Text>
-        <Text style={styles.subtitle}>
-          Your goods transport request has been registered with LoadBalbin.
+        <Text style={[styles.title, { color: themeColors.text }]}>{t("bookingSuccess.title")}</Text>
+        <Text style={[styles.subtitle, { color: themeColors.textMuted }]}>
+          {t("bookingSuccess.subtitle")}
         </Text>
       </View>
 
       {isAlternativeAssigned ? (
-        <Card style={{ backgroundColor: colors.warningBg, borderColor: colors.warningBorder, borderWidth: 1, padding: 14 }}>
+        <Card style={{ backgroundColor: themeColors.warningBg, borderColor: themeColors.warningBorder, borderWidth: 1, padding: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Ionicons name="information-circle" size={20} color={colors.warningText} />
-            <Text style={{ color: colors.warningText, fontSize: 13, fontWeight: "700", flex: 1 }}>
-              {serverMessage || "Notice: Your originally selected vehicle became unavailable. An alternative eligible vehicle of the same vehicle type was automatically assigned."}
+            <Ionicons name="information-circle" size={20} color={themeColors.warningText} />
+            <Text style={{ color: themeColors.warningText, fontSize: 13, fontWeight: "700", flex: 1 }}>
+              {serverMessage || t("bookingSuccess.altNotice")}
             </Text>
           </View>
         </Card>
@@ -52,13 +56,13 @@ export default function BookingSuccessScreen({ route, navigation }) {
       <Card style={styles.detailsCard}>
         <View style={styles.cardHeaderBlock}>
           <View style={styles.bookingIdBlock}>
-            <Text style={styles.bookingIdLabel}>Booking ID</Text>
-            <Text style={styles.bookingIdValue}>{booking.bookingId}</Text>
+            <Text style={[styles.bookingIdLabel, { color: themeColors.textMuted }]}>{t("bookingSuccess.bookingIdLabel")}</Text>
+            <Text style={[styles.bookingIdValue, { color: themeColors.text }]}>{booking.bookingId}</Text>
           </View>
           <View style={styles.badgesRow}>
             {booking.bookingMode ? (
-              <View style={styles.modeBadge}>
-                <Text style={styles.modeBadgeText}>
+              <View style={[styles.modeBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+                <Text style={[styles.modeBadgeText, { color: themeColors.primary }]}>
                   {booking.bookingMode}
                 </Text>
               </View>
@@ -72,55 +76,55 @@ export default function BookingSuccessScreen({ route, navigation }) {
           </View>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: themeColors.lineLight }]} />
 
         <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Estimated Total Fare</Text>
-          <Text style={styles.infoFare}>₹{booking.estimatedFare}</Text>
+          <Text style={[styles.infoLabel, { color: themeColors.textMuted }]}>{t("bookingSuccess.estimatedTotalFare")}</Text>
+          <Text style={[styles.infoFare, { color: themeColors.text }]}>₹{booking.estimatedFare}</Text>
         </View>
 
         <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Vehicle Assigned</Text>
-          <Text style={styles.infoValue}>
+          <Text style={[styles.infoLabel, { color: themeColors.textMuted }]}>{t("bookingSuccess.vehicleAssigned")}</Text>
+          <Text style={[styles.infoValue, { color: themeColors.text }]}>
             {booking.vehicle?.vehicleModel ||
               booking.vehicleType?.replace(/-/g, " ") ||
-              "Standard Fleet"}
+              t("bookingSuccess.standardFleet")}
           </Text>
         </View>
 
-        <View style={styles.routeBox}>
+        <View style={[styles.routeBox, { backgroundColor: themeColors.surfaceAlt }]}>
           <View style={styles.routeRow}>
-            <Ionicons name="radio-button-on" size={13} color={colors.primary} />
-            <Text style={styles.routeText} numberOfLines={1}>
+            <Ionicons name="radio-button-on" size={13} color={themeColors.primary} />
+            <Text style={[styles.routeText, { color: themeColors.textLight }]} numberOfLines={1}>
               {booking.pickup?.address}
             </Text>
           </View>
-          <View style={styles.routeLine} />
+          <View style={[styles.routeLine, { backgroundColor: themeColors.line }]} />
           <View style={styles.routeRow}>
-            <Ionicons name="location" size={13} color={colors.danger} />
-            <Text style={styles.routeText} numberOfLines={1}>
+            <Ionicons name="location" size={13} color={themeColors.danger} />
+            <Text style={[styles.routeText, { color: themeColors.textLight }]} numberOfLines={1}>
               {booking.drop?.address}
             </Text>
           </View>
         </View>
 
-        <View style={styles.paymentBadgeRow}>
-          <Text style={styles.paymentLabel}>Payment Status:</Text>
-          <Text style={styles.paymentVal}>{booking.paymentStatus || "Pending"}</Text>
+        <View style={[styles.paymentBadgeRow, { borderTopColor: themeColors.lineLight }]}>
+          <Text style={[styles.paymentLabel, { color: themeColors.textMuted }]}>{t("bookingSuccess.paymentStatus")}</Text>
+          <Text style={[styles.paymentVal, { color: themeColors.primary }]}>{booking.paymentStatus || t("booking.paymentStatuses.pending")}</Text>
         </View>
       </Card>
 
       <View style={styles.actions}>
         <Button
-          title="Track Booking Details"
-          icon={<Ionicons name="receipt-outline" size={16} color={colors.white} />}
+          title={t("bookingSuccess.trackBookingDetails")}
+          icon={<Ionicons name="receipt-outline" size={16} color={themeColors.white} />}
           onPress={() =>
             navigation.replace("BookingDetails", { bookingId: booking._id })
           }
         />
 
         <Button
-          title="Back to Home"
+          title={t("bookingSuccess.backToHome")}
           secondary
           onPress={() => navigation.navigate("MainTabs", { screen: "Home" })}
         />

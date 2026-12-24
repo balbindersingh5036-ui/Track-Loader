@@ -14,10 +14,14 @@ import { Button, Field, Notice, Screen } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
 import LoadBalbinLogo from "../../components/LoadBalbinLogo";
 import { useAuth } from "../../store/AuthContext";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import { getErrorMessage } from "../../utils/errorMessage";
 
 export default function RegisterScreen({ navigation }) {
   const { establishSession } = useAuth();
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const [config, setConfig] = useState(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -84,9 +88,9 @@ export default function RegisterScreen({ navigation }) {
           <View style={styles.logoRow}>
             <LoadBalbinLogo width={160} height={45} />
           </View>
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>
-            Register as a customer to book verified transport vehicles.
+          <Text style={[styles.title, { color: themeColors.text }]}>{t("auth.createAccountTitle")}</Text>
+          <Text style={[styles.subtitle, { color: themeColors.textMuted }]}>
+            {t("auth.createAccountSubtitle")}
           </Text>
         </View>
 

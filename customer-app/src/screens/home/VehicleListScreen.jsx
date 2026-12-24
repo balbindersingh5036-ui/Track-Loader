@@ -34,8 +34,12 @@ import {
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
 import HorizontalSwipeRow from "../../components/HorizontalSwipeRow";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function VehicleListScreen({ navigation, route }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [serviceCategory, setServiceCategory] = useState(
     route.params?.serviceCategory || "all"
   );
@@ -60,20 +64,20 @@ export default function VehicleListScreen({ navigation, route }) {
 
   const categoryTabs = useMemo(() => {
     const tabs = [
-      { key: "all", label: "All Vehicles" }
+      { key: "all", label: t("vehicleList.allVehicles") }
     ];
     if (isEvEnabled) {
-      tabs.push({ key: SERVICE_CATEGORIES.EV_PASSENGER, label: "EV Passenger" });
+      tabs.push({ key: SERVICE_CATEGORIES.EV_PASSENGER, label: t("services.evPassenger") });
     }
     if (isTaxiEnabled) {
-      tabs.push({ key: SERVICE_CATEGORIES.TAXI, label: "Taxi" });
+      tabs.push({ key: SERVICE_CATEGORIES.TAXI, label: t("services.taxi") });
     }
-    tabs.push({ key: SERVICE_CATEGORIES.GOODS_TRANSPORT, label: "Goods Transport" });
+    tabs.push({ key: SERVICE_CATEGORIES.GOODS_TRANSPORT, label: t("services.goodsTransport") });
     return tabs;
-  }, [isEvEnabled, isTaxiEnabled]);
+  }, [isEvEnabled, isTaxiEnabled, t]);
 
   const subcategoryChips = useMemo(() => {
-    const chips = [{ key: "all", label: "All Types" }];
+    const chips = [{ key: "all", label: t("vehicleList.allTypes") }];
     let allowedTypes = [];
     if (serviceCategory === "all") {
       allowedTypes = [
@@ -165,19 +169,19 @@ export default function VehicleListScreen({ navigation, route }) {
       }}
     >
       <Heading
-        title="Available Vehicles"
-        subtitle="Browse verified commercial vehicles ready for dispatch."
+        title={t("vehicleList.title")}
+        subtitle={t("vehicleList.subtitle")}
         right={
           <Pressable
-            style={styles.filterToggleBtn}
+            style={[styles.filterToggleBtn, { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.line }]}
             onPress={() => setShowFilterPanel(!showFilterPanel)}
           >
             <Ionicons
               name={showFilterPanel ? "options" : "options-outline"}
               size={18}
-              color={colors.primary}
+              color={themeColors.primary}
             />
-            <Text style={styles.filterToggleText}>Filter</Text>
+            <Text style={[styles.filterToggleText, { color: themeColors.primary }]}>{t("vehicleList.filter")}</Text>
           </Pressable>
         }
       />
@@ -191,9 +195,13 @@ export default function VehicleListScreen({ navigation, route }) {
               <Pressable
                 key={tab.key}
                 onPress={() => handleCategoryChange(tab.key)}
-                style={[styles.categoryTab, active && styles.categoryTabActive]}
+                style={[
+                  styles.categoryTab,
+                  { backgroundColor: themeColors.surface, borderColor: themeColors.line },
+                  active && { backgroundColor: themeColors.primary, borderColor: themeColors.primary }
+                ]}
               >
-                <Text style={[styles.categoryTabText, active && styles.categoryTabTextActive]}>
+                <Text style={[styles.categoryTabText, { color: themeColors.textMuted }, active && styles.categoryTabTextActive]}>
                   {tab.label}
                 </Text>
               </Pressable>
@@ -205,16 +213,20 @@ export default function VehicleListScreen({ navigation, route }) {
       {/* SUBCATEGORY FILTER CHIPS */}
       {subcategoryChips.length > 2 ? (
         <HorizontalSwipeRow contentContainerStyle={styles.chipContainer}>
-          {subcategoryChips.map((t) => {
-            const active = vehicleType === t.key;
+          {subcategoryChips.map((chipItem) => {
+            const active = vehicleType === chipItem.key;
             return (
               <Pressable
-                key={t.key}
-                onPress={() => setVehicleType(t.key)}
-                style={[styles.chip, active && styles.chipActive]}
+                key={chipItem.key}
+                onPress={() => setVehicleType(chipItem.key)}
+                style={[
+                  styles.chip,
+                  { backgroundColor: themeColors.surface, borderColor: themeColors.line },
+                  active && { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }
+                ]}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {t.label}
+                <Text style={[styles.chipText, { color: themeColors.textMuted }, active && { color: themeColors.primary, fontWeight: "700" }]}>
+                  {chipItem.label}
                 </Text>
               </Pressable>
             );
@@ -224,12 +236,12 @@ export default function VehicleListScreen({ navigation, route }) {
 
       {/* COLLAPSIBLE CAPACITY FILTER PANEL */}
       {showFilterPanel ? (
-        <View style={[styles.filterPanel, shadows.soft]}>
-          <Text style={styles.filterPanelTitle}>Filter by Load Capacity</Text>
+        <View style={[styles.filterPanel, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}>
+          <Text style={[styles.filterPanelTitle, { color: themeColors.text }]}>{t("vehicleList.filterCapacityTitle")}</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field
               style={{ flex: 1 }}
-              label="Min Capacity (kg)"
+              label={t("vehicleList.minCapacity")}
               value={minCapacity}
               onChangeText={setMinCapacity}
               keyboardType="decimal-pad"
@@ -237,7 +249,7 @@ export default function VehicleListScreen({ navigation, route }) {
             />
             <Field
               style={{ flex: 1 }}
-              label="Max Capacity (kg)"
+              label={t("vehicleList.maxCapacity")}
               value={maxCapacity}
               onChangeText={setMaxCapacity}
               keyboardType="decimal-pad"
@@ -246,13 +258,13 @@ export default function VehicleListScreen({ navigation, route }) {
           </View>
           <View style={styles.filterActionRow}>
             <Button
-              title="Clear"
+              title={t("vehicleList.clear")}
               secondary
               onPress={handleClearFilter}
               style={{ flex: 1, minHeight: 40 }}
             />
             <Button
-              title="Apply"
+              title={t("vehicleList.apply")}
               onPress={handleApplyFilter}
               style={{ flex: 1, minHeight: 40 }}
             />
@@ -263,12 +275,12 @@ export default function VehicleListScreen({ navigation, route }) {
       {error ? <Notice message={error} /> : null}
 
       {loading ? (
-        <Loading label="Fetching available vehicles..." />
+        <Loading label={t("vehicleList.loadingVehicles")} />
       ) : vehicles.length === 0 ? (
         <Empty
-          title="No vehicles found"
-          detail="Try selecting a different service category or clearing capacity filters."
-          actionTitle="Reset filters"
+          title={t("vehicleList.noVehiclesTitle")}
+          detail={t("vehicleList.noVehiclesDetail")}
+          actionTitle={t("vehicleList.resetFilters")}
           onAction={handleClearFilter}
         />
       ) : (
@@ -280,7 +292,7 @@ export default function VehicleListScreen({ navigation, route }) {
             return (
               <Pressable
                 key={vehicle._id}
-                style={[styles.vehicleCard, shadows.soft]}
+                style={[styles.vehicleCard, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}
                 onPress={() =>
                   navigation.navigate("VehicleDetails", { vehicleId: vehicle._id })
                 }
@@ -314,7 +326,7 @@ export default function VehicleListScreen({ navigation, route }) {
                   <View style={styles.cardTitleRow}>
                     <View style={{ flex: 1 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <Text style={styles.modelName} numberOfLines={1}>
+                        <Text style={[styles.modelName, { color: themeColors.text }]} numberOfLines={1}>
                           {vehicle.vehicleModel}
                         </Text>
                         <EVBadge vehicle={vehicle} size="small" />
@@ -323,6 +335,7 @@ export default function VehicleListScreen({ navigation, route }) {
                         <View
                           style={[
                             styles.catBadge,
+                            { backgroundColor: themeColors.surfaceAlt },
                             isEV && styles.catBadgeEV,
                             isTaxi && styles.catBadgeTaxi
                           ]}
@@ -330,6 +343,7 @@ export default function VehicleListScreen({ navigation, route }) {
                           <Text
                             style={[
                               styles.catBadgeText,
+                              { color: themeColors.primary },
                               isEV && styles.catBadgeTextEV,
                               isTaxi && styles.catBadgeTextTaxi
                             ]}
@@ -337,7 +351,7 @@ export default function VehicleListScreen({ navigation, route }) {
                             {getVehicleCategoryLabel(vehicle)}
                           </Text>
                         </View>
-                        <Text style={styles.typeLabel}>
+                        <Text style={[styles.typeLabel, { color: themeColors.textMuted }]}>
                           {formatVehicleCategory(vehicle.vehicleType)}
                         </Text>
                       </View>
@@ -354,30 +368,30 @@ export default function VehicleListScreen({ navigation, route }) {
                           vehicle.isAvailable ? styles.statusTextAvail : styles.statusTextBusy
                         ]}
                       >
-                        {vehicle.isAvailable ? "Available" : "Assigned"}
+                        {vehicle.isAvailable ? t("vehicleList.available") : t("vehicleList.assigned")}
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.specsGrid}>
                     {isPassengerCategory(vehicle) ? (
-                      <View style={styles.specBadge}>
-                        <Ionicons name="people-outline" size={13} color={colors.primary} />
-                        <Text style={styles.specVal}>
-                          {vehicle.seatingCapacity || 4} Passengers
+                      <View style={[styles.specBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+                        <Ionicons name="people-outline" size={13} color={themeColors.primary} />
+                        <Text style={[styles.specVal, { color: themeColors.text }]}>
+                          {vehicle.seatingCapacity || 4} {t("vehicleList.passengers")}
                         </Text>
                       </View>
                     ) : (
                       <>
-                        <View style={styles.specBadge}>
-                          <Ionicons name="speedometer-outline" size={13} color={colors.primary} />
-                          <Text style={styles.specVal}>
+                        <View style={[styles.specBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+                          <Ionicons name="speedometer-outline" size={13} color={themeColors.primary} />
+                          <Text style={[styles.specVal, { color: themeColors.text }]}>
                             {vehicle.loadCapacity?.value} {vehicle.loadCapacity?.unit || "kg"}
                           </Text>
                         </View>
 
-                        <View style={styles.specBadge}>
-                          <Ionicons name="cube-outline" size={13} color={colors.primary} />
+                        <View style={[styles.specBadge, { backgroundColor: themeColors.surfaceAlt }]}>
+                          <Ionicons name="cube-outline" size={13} color={themeColors.primary} />
                           <Text style={styles.specVal}>
                             {vehicle.bodyType || "Open Body"}
                           </Text>

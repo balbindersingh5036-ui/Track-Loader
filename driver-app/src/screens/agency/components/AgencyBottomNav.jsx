@@ -3,6 +3,8 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
+import { useAppTheme } from '../../../store/ThemeContext';
+import { useLanguage } from '../../../store/LanguageContext';
 
 export const MAIN_TABS = [
   {
@@ -45,6 +47,8 @@ export default function AgencyBottomNav({
   moreBadgeCount = 0
 }) {
   const insets = useSafeAreaInsets();
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const getBadgeCount = (tabId) => {
     if (tabId === 'Drivers') return driverRequestsCount;
     if (tabId === 'Bookings') return pendingBookingsCount;
@@ -57,7 +61,7 @@ export default function AgencyBottomNav({
     ['Earnings', 'ProfileKyc', 'Notifications', 'Support'].includes(activeTab);
 
   return (
-    <View style={[styles.navBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.navBar, { backgroundColor: themeColors.surface, borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, 10) }]}>
       {MAIN_TABS.map((tab) => {
         const isActive = tab.id === 'More' ? isMoreActive : activeTab === tab.id;
         const badge = getBadgeCount(tab.id);

@@ -19,6 +19,8 @@ import {
   filterAgencyBookings,
   getBookingFilterCounts
 } from '../../../utils/agencyBookings.mjs';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function BookingsTab({
   bookings = [],
@@ -30,6 +32,8 @@ export default function BookingsTab({
   onRetry,
   onAssignBooking
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedBookingForDetails, setSelectedBookingForDetails] = useState(null);
@@ -99,17 +103,17 @@ export default function BookingsTab({
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.controlsContainer}>
+    <View style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}>
+      <View style={[styles.controlsContainer, { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}>
       {/* 1. SEARCH INPUT */}
-      <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={theme.colors.muted} />
+      <View style={[styles.searchBox, { backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]}>
+        <Ionicons name="search" size={18} color={themeColors.textMuted} />
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search by ID, customer, location..."
-          placeholderTextColor={theme.colors.muted}
-          style={styles.searchInput}
+          placeholder={t('agency.searchBookings')}
+          placeholderTextColor={themeColors.textMuted}
+          style={[styles.searchInput, { color: themeColors.text }]}
         />
         {searchQuery ? (
           <Pressable onPress={() => setSearchQuery('')}>
@@ -170,17 +174,17 @@ export default function BookingsTab({
       ) : bookings.length === 0 ? (
         <EmptyState
           icon="clipboard-outline"
-          title="No Bookings Yet"
-          description="No agency bookings were returned for your account."
-          actionLabel="Refresh"
+          title={t('agency.noBookingsTitle')}
+          description={t('agency.noBookingsDetail')}
+          actionLabel={t('common.retry')}
           onAction={onRetry}
         />
       ) : filteredBookings.length === 0 ? (
         <EmptyState
           icon="search-outline"
-          title="No Bookings Found"
-          description={searchQuery ? 'No booking matches this search and status filter.' : 'No bookings match this status filter.'}
-          actionLabel={searchQuery ? 'Clear Search' : 'Show All'}
+          title={t('agency.noBookingsTitle')}
+          description={t('agency.noBookingsDetail')}
+          actionLabel={searchQuery ? t('common.cancel') : t('common.viewAll')}
           onAction={() => {
             setSearchQuery('');
             setStatusFilter('all');

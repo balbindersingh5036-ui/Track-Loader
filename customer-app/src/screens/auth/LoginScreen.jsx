@@ -10,14 +10,18 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import authService from "../../services/authService";
 import { Button, Field, Notice, Screen } from "../../components/Phase12UI";
-import { colors } from "../../theme/theme";
+import { colors, shadows } from "../../theme/theme";
 import LoadBalbinLogo from "../../components/LoadBalbinLogo";
 import { useAuth } from "../../store/AuthContext";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { validateLoginIdentifier, buildLoginPayload } from "../../utils/authValidation";
 
 export default function LoginScreen({ navigation }) {
   const { establishSession } = useAuth();
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -63,15 +67,15 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.logoRow}>
             <LoadBalbinLogo width={160} height={45} />
           </View>
-          <Text style={styles.title}>Welcome back</Text>
-          <Text style={styles.subtitle}>
-            Sign in to manage your goods transport bookings.
+          <Text style={[styles.title, { color: colors.text }]}>{t("auth.welcomeBack")}</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+            {t("auth.signInSubtitle")}
           </Text>
         </View>
 
-        <View style={styles.formCard}>
+        <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <Field
-            label="Mobile Number / Email Address"
+            label={t("auth.identifierLabel")}
             value={identifier}
             onChangeText={(val) => {
               setIdentifier(val);
@@ -81,7 +85,7 @@ export default function LoginScreen({ navigation }) {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="username"
-            placeholder="Enter mobile number or email address"
+            placeholder={t("auth.identifierPlaceholder")}
             icon={
               <Ionicons
                 name={isEmail ? "mail-outline" : "call-outline"}
@@ -92,7 +96,7 @@ export default function LoginScreen({ navigation }) {
           />
 
           <Field
-            label="Password"
+            label={t("auth.passwordLabel")}
             value={password}
             onChangeText={(val) => {
               setPassword(val);
@@ -100,7 +104,7 @@ export default function LoginScreen({ navigation }) {
             }}
             secureTextEntry={!showPassword}
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t("auth.passwordPlaceholder")}
             icon={<Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />}
             rightIcon={
               <Ionicons
@@ -115,7 +119,7 @@ export default function LoginScreen({ navigation }) {
           <Notice message={error} />
 
           <Button
-            title="Sign In"
+            title={t("auth.signIn")}
             loading={busy}
             onPress={submit}
             style={{ marginTop: 6 }}
@@ -123,12 +127,12 @@ export default function LoginScreen({ navigation }) {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account?</Text>
+          <Text style={[styles.footerText, { color: colors.textMuted }]}>{t("auth.noAccount")}</Text>
           <Pressable
             onPress={() => navigation.navigate("Register")}
             hitSlop={8}
           >
-            <Text style={styles.registerLink}>Create a customer account</Text>
+            <Text style={[styles.registerLink, { color: colors.primary }]}>{t("auth.createAccount")}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

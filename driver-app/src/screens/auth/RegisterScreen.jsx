@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import authService from '../../services/authService';
 import LoadBalbinLogo from '../../components/LoadBalbinLogo';
+import { useLanguage } from '../../store/LanguageContext';
+import { useAppTheme } from '../../store/ThemeContext';
 
 const colors = {
   ink: '#FFFFFF',
@@ -40,6 +42,8 @@ const errorMessage = (error) =>
   error?.response?.data?.message || error?.message || 'The request could not be completed.';
 
 export default function RegisterScreen({ onCancel, onRegistered }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -109,42 +113,42 @@ export default function RegisterScreen({ onCancel, onRegistered }) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.bg || themeColors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
-          <View style={{ backgroundColor: colors.surface, padding: 24, borderRadius: 16, gap: 14, borderColor: colors.border, borderWidth: 1 }}>
+          <View style={{ backgroundColor: themeColors.surface, padding: 24, borderRadius: 16, gap: 14, borderColor: themeColors.border, borderWidth: 1 }}>
             <LoadBalbinLogo width={180} height={50} style={{ alignSelf: 'center', marginBottom: 12 }} />
-            <Text style={{ fontSize: 24, fontWeight: '800', color: colors.ink }}>Driver registration</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>
-              New driver accounts remain pending until reviewed by the Super Admin.
+            <Text style={{ fontSize: 24, fontWeight: '800', color: themeColors.text }}>{t('registration.driverTitle')}</Text>
+            <Text style={{ color: themeColors.textMuted, fontSize: 13, lineHeight: 19 }}>
+              {t('registration.driverSubtitle')}
             </Text>
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Full Name</Text>
-            <TextInput value={fullName} onChangeText={setFullName} placeholder="Your full name" placeholderTextColor={colors.muted} autoComplete="name" style={inputStyle} />
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.fullName')}</Text>
+            <TextInput value={fullName} onChangeText={setFullName} placeholder={t('registration.fullName')} placeholderTextColor={themeColors.textMuted} autoComplete="name" style={[inputStyle, { color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]} />
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Phone Number</Text>
-            <TextInput value={phone} onChangeText={setPhone} placeholder="Phone number" placeholderTextColor={colors.muted} keyboardType="phone-pad" autoComplete="tel" style={inputStyle} />
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.phone')}</Text>
+            <TextInput value={phone} onChangeText={setPhone} placeholder={t('registration.phone')} placeholderTextColor={themeColors.textMuted} keyboardType="phone-pad" autoComplete="tel" style={[inputStyle, { color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]} />
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Email Address (Optional)</Text>
-            <TextInput value={email} onChangeText={setEmail} placeholder="name@example.com" placeholderTextColor={colors.muted} keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={inputStyle} />
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.emailOptional')}</Text>
+            <TextInput value={email} onChangeText={setEmail} placeholder="name@example.com" placeholderTextColor={themeColors.textMuted} keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={[inputStyle, { color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]} />
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Password</Text>
-            <TextInput value={password} onChangeText={setPassword} placeholder="At least 6 characters" placeholderTextColor={colors.muted} secureTextEntry autoCapitalize="none" autoComplete="new-password" style={inputStyle} />
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.passwordMin')}</Text>
+            <TextInput value={password} onChangeText={setPassword} placeholder={t('registration.passwordMin')} placeholderTextColor={themeColors.textMuted} secureTextEntry autoCapitalize="none" autoComplete="new-password" style={[inputStyle, { color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]} />
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Address (Optional)</Text>
-            <TextInput value={address} onChangeText={setAddress} placeholder="Your address" placeholderTextColor={colors.muted} multiline style={[inputStyle, { minHeight: 54 }]} />
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.address')}</Text>
+            <TextInput value={address} onChangeText={setAddress} placeholder={t('registration.address')} placeholderTextColor={themeColors.textMuted} multiline style={[inputStyle, { minHeight: 54, color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]} />
 
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>Select Transport Agency</Text>
+            <Text style={{ color: themeColors.text, fontWeight: '700' }}>{t('registration.selectAgency')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setAgencyPickerOpen(true)}
-              style={[inputStyle, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+              style={[inputStyle, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }]}
             >
-              <Text style={{ color: colors.ink, flex: 1 }}>{agencyLabel}</Text>
-              <Text style={{ color: colors.muted }}>Choose</Text>
+              <Text style={{ color: themeColors.text, flex: 1 }}>{selectedAgency ? agencyLabel : t('registration.independentDriver')}</Text>
+              <Text style={{ color: themeColors.textMuted }}>{t('common.viewAll')}</Text>
             </Pressable>
             {agencyStatus === 'loading' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -175,10 +179,10 @@ export default function RegisterScreen({ onCancel, onRegistered }) {
               disabled={submitting || agencyStatus !== 'loaded'}
               style={{ backgroundColor: colors.accent, borderRadius: 12, padding: 14, alignItems: 'center', opacity: submitting || agencyStatus !== 'loaded' ? 0.55 : 1 }}
             >
-              <Text style={{ color: colors.ink, fontWeight: '800' }}>{submitting ? 'Submitting…' : 'Submit registration'}</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{submitting ? t('common.processing') : t('registration.submitDriver')}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={onCancel} disabled={submitting} style={{ padding: 10, alignItems: 'center' }}>
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Back to sign in</Text>
+              <Text style={{ color: themeColors.primary, fontWeight: '700' }}>{t('registration.backToLogin')}</Text>
             </Pressable>
           </View>
         </ScrollView>

@@ -26,6 +26,8 @@ import {
   SERVICE_CATEGORIES
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 function AnimatedConfirmButton({ title, loading, disabled, onPress }) {
   const [buttonWidth, setButtonWidth] = useState(320);
@@ -146,6 +148,8 @@ function AnimatedConfirmButton({ title, loading, disabled, onPress }) {
 }
 
 export default function BookingConfirmScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const details = route.params || {};
   const bookingMode = details.bookingMode || "instant";
   const paymentMethod = "COD";
@@ -275,47 +279,47 @@ export default function BookingConfirmScreen({ route, navigation }) {
   return (
     <Screen>
       <Heading
-        title="Review Your Booking"
-        subtitle="Confirm all transportation details before submitting your request."
+        title={t("booking.reviewTitle")}
+        subtitle={t("booking.reviewSubtitle")}
       />
 
       {/* ROUTE CARD */}
       <Card>
         <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeaderTitle}>Route Information</Text>
-          <Ionicons name="map-outline" size={18} color={colors.primary} />
+          <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("booking.routeInfo")}</Text>
+          <Ionicons name="map-outline" size={18} color={themeColors.primary} />
         </View>
 
-        <View style={styles.routeBox}>
+        <View style={[styles.routeBox, { backgroundColor: themeColors.surfaceAlt }]}>
           <View style={styles.routeItem}>
-            <Ionicons name="radio-button-on" size={14} color={colors.primary} />
+            <Ionicons name="radio-button-on" size={14} color={themeColors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.routeRoleLabel}>Pickup Location</Text>
-              <Text style={styles.routeAddressText}>{details.pickup?.address}</Text>
+              <Text style={[styles.routeRoleLabel, { color: themeColors.textMuted }]}>{t("booking.pickupLocation")}</Text>
+              <Text style={[styles.routeAddressText, { color: themeColors.text }]}>{details.pickup?.address}</Text>
             </View>
           </View>
 
-          <View style={styles.routeLine} />
+          <View style={[styles.routeLine, { backgroundColor: themeColors.line }]} />
 
           <View style={styles.routeItem}>
-            <Ionicons name="location" size={14} color={colors.danger} />
+            <Ionicons name="location" size={14} color={themeColors.danger} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.routeRoleLabel}>Drop-Off Location</Text>
-              <Text style={styles.routeAddressText}>{details.drop?.address}</Text>
+              <Text style={[styles.routeRoleLabel, { color: themeColors.textMuted }]}>{t("booking.dropLocation")}</Text>
+              <Text style={[styles.routeAddressText, { color: themeColors.text }]}>{details.drop?.address}</Text>
             </View>
           </View>
 
           {details.distanceKm != null && (
-            <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: themeColors.line, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Ionicons name="navigate-circle-outline" size={16} color={colors.primary} />
-                <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>
-                  Road Distance: {details.distanceKm} km
+                <Ionicons name="navigate-circle-outline" size={16} color={themeColors.primary} />
+                <Text style={{ fontSize: 13, fontWeight: "700", color: themeColors.text }}>
+                  {t("location.distance")} {details.distanceKm} {t("common.km")}
                 </Text>
               </View>
               {details.durationFormatted ? (
-                <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                  Est: {details.durationFormatted}
+                <Text style={{ fontSize: 12, color: themeColors.textMuted }}>
+                  {t("location.estTime")} {details.durationFormatted}
                 </Text>
               ) : null}
             </View>
@@ -326,50 +330,46 @@ export default function BookingConfirmScreen({ route, navigation }) {
       {/* GOODS OR PASSENGER & SCHEDULE CARD */}
       <Card>
         <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeaderTitle}>{isPassenger ? "Passenger & Schedule" : "Cargo & Schedule"}</Text>
-          <Ionicons name={isPassenger ? "people-outline" : "cube-outline"} size={18} color={colors.primary} />
+          <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{isPassenger ? t("booking.passengerSpecs") : t("booking.cargoSpecs")}</Text>
+          <Ionicons name={isPassenger ? "people-outline" : "cube-outline"} size={18} color={themeColors.primary} />
         </View>
 
         {isPassenger ? (
           <View style={styles.grid2}>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Service Purpose</Text>
-              <Text style={styles.gridValue}>Passenger Transportation</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Passengers</Text>
-              <Text style={styles.gridValue}>{passengerCount} Person{passengerCount > 1 ? "s" : ""}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Service Category</Text>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.serviceCategory")}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={styles.gridValue}>{vehicleCategoryLabel}</Text>
+                <Text style={[styles.gridValue, { color: themeColors.text }]}>{vehicleCategoryLabel}</Text>
                 <EVBadge vehicle={vehicleEntity} size="small" />
               </View>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.passengerCountLabel")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.text }]}>{passengerCount} {t("vehicleList.passengers")}</Text>
             </View>
           </View>
         ) : (
           <View style={styles.grid2}>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Cargo</Text>
-              <Text style={styles.gridValue}>{details.goods}</Text>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.stepGoods")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.text }]}>{details.goods}</Text>
             </View>
             <View style={styles.grid2}>
               <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>Quantity</Text>
-                <Text style={styles.gridValue}>{details.quantity ?? 1}</Text>
+                <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.quantityLabel")}</Text>
+                <Text style={[styles.gridValue, { color: themeColors.text }]}>{details.quantity ?? 1}</Text>
               </View>
               <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>Service Category</Text>
+                <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("vehicleDetails.serviceCategory")}</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Text style={styles.gridValue}>{vehicleCategoryLabel}</Text>
+                  <Text style={[styles.gridValue, { color: themeColors.text }]}>{vehicleCategoryLabel}</Text>
                   <EVBadge vehicle={vehicleEntity} size="small" />
                 </View>
               </View>
             </View>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Weight</Text>
-              <Text style={styles.gridValue}>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("goodsDetails.cargoWeightLabel")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.text }]}>
                 {details.weight?.value} {details.weight?.unit}
               </Text>
             </View>
@@ -379,40 +379,40 @@ export default function BookingConfirmScreen({ route, navigation }) {
         {bookingMode === "instant" ? (
           <View style={[styles.grid2, { marginTop: isPassenger ? 10 : 0 }]}>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Pickup Schedule</Text>
-              <Text style={[styles.gridValue, { color: colors.primary }]}>Immediate Dispatch (Now)</Text>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.pickupSchedule")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.primary }]}>{t("confirmBooking.immediateDispatch")}</Text>
             </View>
           </View>
         ) : (
           <View style={[styles.grid2, { marginTop: isPassenger ? 10 : 0 }]}>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Pickup Date</Text>
-              <Text style={styles.gridValue}>{details.preferredPickupDate}</Text>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.pickupDate")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.text }]}>{details.preferredPickupDate}</Text>
             </View>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Pickup Time</Text>
-              <Text style={styles.gridValue}>{details.preferredPickupTime}</Text>
+              <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.pickupTime")}</Text>
+              <Text style={[styles.gridValue, { color: themeColors.text }]}>{details.preferredPickupTime}</Text>
             </View>
           </View>
         )}
 
         {details.customerNote ? (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteLabel}>{isPassenger ? "Driver Note:" : "Cargo / Driver Note:"}</Text>
-            <Text style={styles.noteText}>{details.customerNote}</Text>
+          <View style={[styles.noteBox, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Text style={[styles.noteLabel, { color: themeColors.textMuted }]}>{isPassenger ? t("confirmBooking.driverNote") : t("confirmBooking.cargoDriverNote")}</Text>
+            <Text style={[styles.noteText, { color: themeColors.text }]}>{details.customerNote}</Text>
           </View>
         ) : null}
         {!isPassenger && (details.loadingRequired || details.unloadingRequired) ? (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteLabel}>Handling Requirements</Text>
+          <View style={[styles.noteBox, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Text style={[styles.noteLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.handlingReqs")}</Text>
             {details.loadingRequired ? (
-              <Text style={styles.noteText}>
-                Loading required{details.loadingInstructions ? `: ${details.loadingInstructions}` : ""}
+              <Text style={[styles.noteText, { color: themeColors.text }]}>
+                {t("confirmBooking.loadingRequiredPrefix")}{details.loadingInstructions ? `: ${details.loadingInstructions}` : ""}
               </Text>
             ) : null}
             {details.unloadingRequired ? (
-              <Text style={styles.noteText}>
-                Unloading required{details.unloadingInstructions ? `: ${details.unloadingInstructions}` : ""}
+              <Text style={[styles.noteText, { color: themeColors.text }]}>
+                {t("confirmBooking.unloadingRequiredPrefix")}{details.unloadingInstructions ? `: ${details.unloadingInstructions}` : ""}
               </Text>
             ) : null}
           </View>
@@ -422,32 +422,32 @@ export default function BookingConfirmScreen({ route, navigation }) {
       {/* VEHICLE CARD */}
       <Card>
         <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeaderTitle}>Vehicle Assignment</Text>
+          <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("confirmBooking.vehicleAssignment")}</Text>
           <MaterialCommunityIcons
             name={isEV ? "lightning-bolt-outline" : isPassenger ? "car-outline" : "truck-outline"}
             size={18}
-            color={isEV ? "#10B981" : colors.primary}
+            color={isEV ? "#10B981" : themeColors.primary}
           />
         </View>
 
         <View style={styles.vehicleRow}>
-          <View style={[styles.vehicleIconBadge, isEV && styles.vehicleIconBadgeEV]}>
+          <View style={[styles.vehicleIconBadge, { backgroundColor: themeColors.surfaceAlt }, isEV && styles.vehicleIconBadgeEV]}>
             <MaterialCommunityIcons
               name={isEV ? "lightning-bolt" : isPassenger ? "car" : "truck-fast"}
               size={24}
-              color={isEV ? "#10B981" : colors.primary}
+              color={isEV ? "#10B981" : themeColors.primary}
             />
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <Text style={styles.vehicleTitle}>
+              <Text style={[styles.vehicleTitle, { color: themeColors.text }]}>
                 {resolvedVehicleModel}
               </Text>
               <EVBadge vehicle={vehicleEntity} size="small" />
             </View>
-            <Text style={styles.vehicleSubtitle}>
-              Category: {vehicleCategoryLabel} · {formatVehicleCategory(details.vehicleType)}
-              {isPassenger && vehicleEntity?.seatingCapacity ? ` · Seats: ${vehicleEntity.seatingCapacity}` : ""}
+            <Text style={[styles.vehicleSubtitle, { color: themeColors.textMuted }]}>
+              {t("confirmBooking.categoryLabel")} {vehicleCategoryLabel} · {formatVehicleCategory(details.vehicleType)}
+              {isPassenger && vehicleEntity?.seatingCapacity ? ` · ${t("common.seats")}: ${vehicleEntity.seatingCapacity}` : ""}
             </Text>
           </View>
         </View>
@@ -456,54 +456,51 @@ export default function BookingConfirmScreen({ route, navigation }) {
       {/* FARE & BOOKING MODE CARD */}
       <Card>
         <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeaderTitle}>Fare & Booking Summary</Text>
-          <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
+          <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("confirmBooking.fareSummary")}</Text>
+          <Ionicons name="pricetag-outline" size={18} color={themeColors.primary} />
         </View>
 
         <View style={styles.grid2}>
           <View style={styles.gridItem}>
-            <Text style={styles.gridLabel}>Booking Mode</Text>
-            <Text style={[styles.gridValue, { color: colors.primary, textTransform: "uppercase" }]}>
+            <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.bookingMode")}</Text>
+            <Text style={[styles.gridValue, { color: themeColors.primary, textTransform: "uppercase" }]}>
               {bookingMode}
             </Text>
           </View>
           <View style={styles.gridItem}>
-            <Text style={styles.gridLabel}>Estimated Total</Text>
-            <Text style={[styles.gridValue, { color: colors.primaryDark || "#0071AB", fontWeight: "800" }]}>
-              {estimatedTotal != null ? `₹${estimatedTotal.toFixed(2)}` : "Calculating..."}
+            <Text style={[styles.gridLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.estimatedTotal")}</Text>
+            <Text style={[styles.gridValue, { color: themeColors.primary, fontWeight: "800" }]}>
+              {estimatedTotal != null ? `₹${estimatedTotal.toFixed(2)}` : t("confirmBooking.calculating")}
             </Text>
           </View>
         </View>
 
         {fareEstimate ? (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteLabel}>Road Pricing Breakdown:</Text>
+          <View style={[styles.noteBox, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Text style={[styles.noteLabel, { color: themeColors.textMuted }]}>{t("confirmBooking.roadPricingBreakdown")}</Text>
             {baseFareCharge > 0 ? (
-              <Text style={styles.noteText}>
-                • Base Fare: ₹{baseFareCharge.toFixed(2)}
-                {includedDistanceKm > 0 ? ` (includes first ${includedDistanceKm} km)` : ""}
+              <Text style={[styles.noteText, { color: themeColors.text }]}>
+                • {t("vehicleDetails.baseFare")}: ₹{baseFareCharge.toFixed(2)}
+                {includedDistanceKm > 0 ? ` (includes first ${includedDistanceKm} ${t("common.km")})` : ""}
               </Text>
             ) : null}
-            <Text style={styles.noteText}>
+            <Text style={[styles.noteText, { color: themeColors.text }]}>
               • {includedDistanceKm > 0 ? "Additional Distance" : "Distance"}: {billableDistanceKm} km × ₹{fareEstimate.perKmRate}/km = ₹{distanceCharge.toFixed(2)}
             </Text>
             {!isPassenger && (
-              <Text style={styles.noteText}>
+              <Text style={[styles.noteText, { color: themeColors.text }]}>
                 • Cargo Weight: {weightInTon.toFixed(2)} ton × ₹{fareEstimate.perTonRate || 0}/ton = ₹{weightCharge.toFixed(2)}
               </Text>
             )}
-            <Text style={styles.noteText}>
-              • Minimum Fare: ₹{fareEstimate.minimumFare} (Applied if calculated total is less)
+            <Text style={[styles.noteText, { color: themeColors.text }]}>
+              • {t("vehicleDetails.minimumFare")}: ₹{fareEstimate.minimumFare}
             </Text>
             {!isPassenger && details.loadingRequired ? (
-              <Text style={styles.noteText}>• Loading: ₹{loadingCharge.toFixed(2)}</Text>
+              <Text style={[styles.noteText, { color: themeColors.text }]}>• Loading: ₹{loadingCharge.toFixed(2)}</Text>
             ) : null}
             {!isPassenger && details.unloadingRequired ? (
-              <Text style={styles.noteText}>• Unloading: ₹{unloadingCharge.toFixed(2)}</Text>
+              <Text style={[styles.noteText, { color: themeColors.text }]}>• Unloading: ₹{unloadingCharge.toFixed(2)}</Text>
             ) : null}
-            <Text style={styles.noteText}>
-              Waiting and extra-distance charges, if applicable, are settled based on recorded trip details.
-            </Text>
           </View>
         ) : null}
       </Card>
@@ -511,8 +508,8 @@ export default function BookingConfirmScreen({ route, navigation }) {
       {/* PAYMENT METHOD SELECTION CARD */}
       <Card>
         <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeaderTitle}>Payment Method</Text>
-          <Ionicons name="wallet-outline" size={18} color={colors.primary} />
+          <Text style={[styles.cardHeaderTitle, { color: themeColors.text }]}>{t("booking.paymentMethod")}</Text>
+          <Ionicons name="wallet-outline" size={18} color={themeColors.primary} />
         </View>
 
         <View style={styles.paymentOptionList}>
@@ -520,7 +517,7 @@ export default function BookingConfirmScreen({ route, navigation }) {
           <Pressable
             style={[
               styles.paymentOptionCard,
-              styles.paymentOptionCardActive
+              { backgroundColor: themeColors.surfaceAlt, borderColor: themeColors.primary }
             ]}
             accessibilityRole="radio"
             accessibilityState={{ selected: true }}
@@ -531,24 +528,24 @@ export default function BookingConfirmScreen({ route, navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Text style={styles.paymentOptionTitle}>Cash on Delivery (COD)</Text>
+                  <Text style={[styles.paymentOptionTitle, { color: themeColors.text }]}>{t("booking.codLabel")}</Text>
                   <View style={styles.badgeSuccess}>
-                    <Text style={styles.badgeSuccessText}>Cash</Text>
+                    <Text style={styles.badgeSuccessText}>{t("confirmBooking.cashBadge")}</Text>
                   </View>
                 </View>
-                <Text style={styles.paymentOptionDesc}>
-                  Pay the driver in cash according to the booking payment terms.
+                <Text style={[styles.paymentOptionDesc, { color: themeColors.textMuted }]}>
+                  {t("booking.codDesc")}
                 </Text>
               </View>
-              <MaterialCommunityIcons name="cash-multiple" size={24} color={colors.primary} />
+              <MaterialCommunityIcons name="cash-multiple" size={24} color={themeColors.primary} />
             </View>
           </Pressable>
         </View>
 
-        <View style={styles.selectedPaymentNotice}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
-          <Text style={styles.selectedPaymentNoticeText}>
-            Selected: <Text style={{ fontWeight: "700" }}>Cash on Delivery (COD)</Text> · Pay the driver in cash according to the booking payment terms.
+        <View style={[styles.selectedPaymentNotice, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Ionicons name="information-circle-outline" size={16} color={themeColors.primary} />
+          <Text style={[styles.selectedPaymentNoticeText, { color: themeColors.textMuted }]}>
+            {t("confirmBooking.selectedLabel")} <Text style={{ fontWeight: "700", color: themeColors.text }}>{t("booking.codLabel")}</Text>
           </Text>
         </View>
       </Card>
@@ -556,14 +553,14 @@ export default function BookingConfirmScreen({ route, navigation }) {
       {distanceKm <= 0 ? (
         <Notice
           type="error"
-          message="Road distance is 0 km. OpenRouteService distance could not be determined. Please go back to the Route screen to verify pickup and destination points."
+          message={t("confirmBooking.zeroDistanceError")}
         />
       ) : null}
 
       <Notice message={error} />
 
       <AnimatedConfirmButton
-        title="Confirm & Submit Request"
+        title={t("booking.confirmSubmit")}
         loading={busy}
         disabled={busy || distanceKm <= 0}
         onPress={submit}

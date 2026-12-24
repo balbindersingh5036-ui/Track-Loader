@@ -3,57 +3,61 @@ import { Text, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Card, Heading, Screen } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function FareScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const { totalFare, weight, distance, vehicleType } = route.params || {};
 
   return (
     <Screen>
       <Heading
-        title="Authoritative Fare Estimate"
-        subtitle="Server-calculated transportation rate breakdown."
+        title={t("fare.title")}
+        subtitle={t("fare.subtitle")}
       />
 
       <Card style={styles.fareCard}>
         <View style={styles.badgeRow}>
-          <View style={styles.vehiclePill}>
-            <Text style={styles.vehiclePillText}>
-              {vehicleType ? vehicleType.replace(/-/g, " ") : "Standard Logistics"}
+          <View style={[styles.vehiclePill, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Text style={[styles.vehiclePillText, { color: themeColors.primary }]}>
+              {vehicleType ? vehicleType.replace(/-/g, " ") : t("fare.standardLogistics")}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.fareTitle}>Estimated Total Fare</Text>
-        <Text style={styles.fareAmount}>
+        <Text style={[styles.fareTitle, { color: themeColors.textMuted }]}>{t("fare.estimatedTotalFare")}</Text>
+        <Text style={[styles.fareAmount, { color: themeColors.text }]}>
           ₹{Number(totalFare || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </Text>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: themeColors.lineLight }]} />
 
         <View style={styles.detailRow}>
-          <View style={styles.detailItem}>
-            <Ionicons name="speedometer-outline" size={16} color={colors.primary} />
-            <Text style={styles.detailLabel}>Estimated Weight</Text>
-            <Text style={styles.detailValue}>{weight ? `${weight} kg` : "—"}</Text>
+          <View style={[styles.detailItem, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Ionicons name="speedometer-outline" size={16} color={themeColors.primary} />
+            <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t("fare.estimatedWeight")}</Text>
+            <Text style={[styles.detailValue, { color: themeColors.text }]}>{weight ? `${weight} kg` : "—"}</Text>
           </View>
 
-          <View style={styles.detailItem}>
-            <Ionicons name="navigate-outline" size={16} color={colors.primary} />
-            <Text style={styles.detailLabel}>Estimated Distance</Text>
-            <Text style={styles.detailValue}>{distance ? `${distance} km` : "Calculated on route"}</Text>
+          <View style={[styles.detailItem, { backgroundColor: themeColors.surfaceAlt }]}>
+            <Ionicons name="navigate-outline" size={16} color={themeColors.primary} />
+            <Text style={[styles.detailLabel, { color: themeColors.textMuted }]}>{t("fare.estimatedDistance")}</Text>
+            <Text style={[styles.detailValue, { color: themeColors.text }]}>{distance ? `${distance} ${t("common.km")}` : t("fare.calculatedOnRoute")}</Text>
           </View>
         </View>
 
-        <View style={styles.infoBox}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.infoText} />
-          <Text style={styles.infoText}>
-            Fare includes base fee, distance rates, and applicable handling charges.
+        <View style={[styles.infoBox, { backgroundColor: themeColors.infoBg }]}>
+          <Ionicons name="information-circle-outline" size={16} color={themeColors.infoText} />
+          <Text style={[styles.infoText, { color: themeColors.infoText }]}>
+            {t("fare.infoText")}
           </Text>
         </View>
       </Card>
 
       <Button
-        title="Return to Booking"
+        title={t("fare.returnToBooking")}
         onPress={() => navigation.goBack()}
         style={{ marginTop: 10 }}
       />

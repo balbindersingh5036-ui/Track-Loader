@@ -9,12 +9,15 @@ import MyBookingsScreen from "../screens/bookings/MyBookingsScreen";
 import NotificationsScreen from "../screens/settings/NotificationScreen";
 import ProfileScreen from "../screens/profile/ProfileScreen";
 import LocationScreen from "../screens/booking/LocationScreen";
-import { colors } from "../theme/theme";
+import { useAppTheme } from "../store/ThemeContext";
+import { useLanguage } from "../store/LanguageContext";
 
 const Tab = createBottomTabNavigator();
 
 export default function BottomNavigator() {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
   // Ensure a minimum padding if there's no safe area (like older Androids)
   const bottomPadding = Math.max(insets.bottom, 12);
   const navHeight = 64 + bottomPadding;
@@ -49,7 +52,7 @@ export default function BottomNavigator() {
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarLabel: "Home",
+          tabBarLabel: t("tabs.home"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
@@ -63,7 +66,7 @@ export default function BottomNavigator() {
         name="Bookings"
         component={MyBookingsScreen}
         options={{
-          tabBarLabel: "Bookings",
+          tabBarLabel: t("tabs.bookings"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "receipt" : "receipt-outline"}
@@ -77,7 +80,7 @@ export default function BottomNavigator() {
         name="Book"
         component={LocationScreen}
         options={{
-          tabBarLabel: "Book",
+          tabBarLabel: t("tabs.book"),
           tabBarIcon: ({ color }) => (
             <View style={{
               backgroundColor: colors.primary,
@@ -103,7 +106,7 @@ export default function BottomNavigator() {
         name="Notifications"
         component={NotificationsScreen}
         options={{
-          tabBarLabel: "Notifications",
+          tabBarLabel: t("tabs.notifications"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "notifications" : "notifications-outline"}
@@ -117,7 +120,7 @@ export default function BottomNavigator() {
         name="Profile"
         component={ProfileScreen}
         options={{
-          tabBarLabel: "Profile",
+          tabBarLabel: t("tabs.profile"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "person" : "person-outline"}

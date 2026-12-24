@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from './AgencyTheme';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function EmptyState({
   icon = 'cube-outline',
@@ -11,15 +12,16 @@ export default function EmptyState({
   onAction,
   style
 }) {
+  const { colors: themeColors } = useAppTheme();
   return (
-    <View style={[styles.container, style]}>
-      <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={32} color={theme.colors.primary} />
+    <View style={[styles.container, { backgroundColor: themeColors.card, borderColor: themeColors.border }, style]}>
+      <View style={[styles.iconCircle, { backgroundColor: themeColors.primarySoft }]}>
+        <Ionicons name={icon} size={32} color={themeColors.primary} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[styles.title, { color: themeColors.ink }]}>{title}</Text>
+      <Text style={[styles.description, { color: themeColors.muted }]}>{description}</Text>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} style={styles.button}>
+        <Pressable onPress={onAction} style={[styles.button, { backgroundColor: themeColors.primary }]}>
           <Text style={styles.buttonText}>{actionLabel}</Text>
         </Pressable>
       ) : null}

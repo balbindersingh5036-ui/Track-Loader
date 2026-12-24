@@ -4,6 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../components/AgencyTheme';
 import StatusBadge from '../components/StatusBadge';
 import ConfirmationModal from '../components/ConfirmationModal';
+import LanguageThemeCard from '../../../components/LanguageThemeCard';
+import { useAppTheme } from '../../../store/ThemeContext';
+import { useLanguage } from '../../../store/LanguageContext';
 
 export default function MoreTab({
   agency,
@@ -14,19 +17,21 @@ export default function MoreTab({
   onLogout
 }) {
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
 
   const menuItems = [
     {
       id: 'Earnings',
-      title: 'Earnings & Completed Trips',
-      subtitle: `${completedBookingsCount} completed order${completedBookingsCount === 1 ? '' : 's'}`,
+      title: t('agencyTabs.earnings'),
+      subtitle: `${completedBookingsCount}`,
       icon: 'wallet-outline',
       iconColor: theme.colors.green,
       badge: null
     },
     {
       id: 'ProfileKyc',
-      title: 'Agency Profile & KYC',
+      title: t('agencyTabs.profileKyc'),
       subtitle: 'Owner identity & commercial licences',
       icon: 'shield-checkmark-outline',
       iconColor: theme.colors.primary,
@@ -34,15 +39,15 @@ export default function MoreTab({
     },
     {
       id: 'Notifications',
-      title: 'Notifications & Alerts',
+      title: t('agencyTabs.notifications'),
       subtitle: 'Dispatch and joining announcements',
       icon: 'notifications-outline',
       iconColor: theme.colors.accent,
-      badge: unreadCount > 0 ? `${unreadCount} New` : null
+      badge: unreadCount > 0 ? `${unreadCount}` : null
     },
     {
       id: 'Support',
-      title: 'Help & Support',
+      title: t('agencyTabs.support'),
       subtitle: 'Assistance, hotline & guidelines',
       icon: 'help-buoy-outline',
       iconColor: theme.colors.teal,
@@ -52,7 +57,7 @@ export default function MoreTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
@@ -110,6 +115,9 @@ export default function MoreTab({
           </Pressable>
         ))}
       </View>
+
+      {/* 2B. LANGUAGE & THEME SETTINGS */}
+      <LanguageThemeCard />
 
       {/* 3. APP INFO & LOGOUT */}
       <View style={styles.menuGroup}>

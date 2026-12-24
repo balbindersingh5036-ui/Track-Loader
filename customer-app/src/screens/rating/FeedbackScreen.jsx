@@ -3,15 +3,19 @@ import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Card, Field, Heading, Notice, Screen } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function FeedbackScreen({ navigation, route }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const submit = () => {
     if (!message.trim()) {
-      setError("Please write your suggestion or feedback before submitting.");
+      setError(t("feedback.errorEmpty"));
       return;
     }
     setError("");
@@ -27,28 +31,28 @@ export default function FeedbackScreen({ navigation, route }) {
   return (
     <Screen>
       <Heading
-        title="App Feedback"
-        subtitle="Help us improve the LoadBalbin experience."
+        title={t("feedback.title")}
+        subtitle={t("feedback.subtitle")}
       />
 
       <Card style={styles.card}>
-        <View style={styles.iconWrap}>
-          <Ionicons name="bulb-outline" size={32} color={colors.primary} />
+        <View style={[styles.iconWrap, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Ionicons name="bulb-outline" size={32} color={themeColors.primary} />
         </View>
 
         <Field
-          label="Your Feedback or Feature Request"
+          label={t("feedback.label")}
           value={message}
           onChangeText={setMessage}
           multiline
-          placeholder="Share your thoughts, suggestions, or ideas..."
+          placeholder={t("feedback.placeholder")}
         />
 
         {error ? <Notice message={error} /> : null}
-        {submitted ? <Notice message="Thank you! Your feedback has been recorded." tone="success" /> : null}
+        {submitted ? <Notice message={t("feedback.successNotice")} tone="success" /> : null}
 
         <Button
-          title="Submit Feedback"
+          title={t("feedback.submitFeedback")}
           disabled={submitted}
           onPress={submit}
           style={{ marginTop: 8 }}

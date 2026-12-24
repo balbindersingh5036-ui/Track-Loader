@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../components/AgencyTheme';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 const FAQS = [
   {
@@ -34,6 +36,8 @@ const FAQS = [
 ];
 
 export default function SupportTab() {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [expandedFaq, setExpandedFaq] = useState(null);
 
   const toggleFaq = (index) => {
@@ -50,19 +54,19 @@ export default function SupportTab() {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
       {/* 1. SUPPORT BANNER */}
-      <View style={styles.heroCard}>
+      <View style={[styles.heroCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <View style={styles.heroIconBox}>
           <Ionicons name="headset" size={28} color={theme.colors.teal} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.heroTitle}>Fleet Partner Support</Text>
-          <Text style={styles.heroSubtitle}>
-            Dedicated 24/7 assistance for fleet dispatch, driver KYC verification, and operations.
+          <Text style={[styles.heroTitle, { color: themeColors.text }]}>{t('agency.supportBannerTitle')}</Text>
+          <Text style={[styles.heroSubtitle, { color: themeColors.textMuted }]}>
+            {t('agency.supportBannerSub')}
           </Text>
         </View>
       </View>
@@ -71,32 +75,32 @@ export default function SupportTab() {
       <View style={styles.contactRow}>
         <Pressable
           onPress={handleCallSupport}
-          style={({ pressed }) => [styles.contactCard, pressed && styles.cardPressed]}
+          style={({ pressed }) => [styles.contactCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }, pressed && styles.cardPressed]}
         >
           <View style={[styles.contactIconCircle, { backgroundColor: `${theme.colors.green}18` }]}>
             <Ionicons name="call-outline" size={20} color={theme.colors.green} />
           </View>
-          <Text style={styles.contactTitle}>Toll Free</Text>
-          <Text style={styles.contactDetail}>1800-123-4567</Text>
+          <Text style={[styles.contactTitle, { color: themeColors.text }]}>{t('agency.tollFree')}</Text>
+          <Text style={[styles.contactDetail, { color: themeColors.textMuted }]}>1800-123-4567</Text>
         </Pressable>
 
         <Pressable
           onPress={handleEmailSupport}
-          style={({ pressed }) => [styles.contactCard, pressed && styles.cardPressed]}
+          style={({ pressed }) => [styles.contactCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }, pressed && styles.cardPressed]}
         >
-          <View style={[styles.contactIconCircle, { backgroundColor: `${theme.colors.primary}18` }]}>
-            <Ionicons name="mail-outline" size={20} color={theme.colors.primary} />
+          <View style={[styles.contactIconCircle, { backgroundColor: `${themeColors.primary}18` }]}>
+            <Ionicons name="mail-outline" size={20} color={themeColors.primary} />
           </View>
-          <Text style={styles.contactTitle}>Email Us</Text>
-          <Text style={styles.contactDetail}>support@loadbalbin.com</Text>
+          <Text style={[styles.contactTitle, { color: themeColors.text }]}>{t('agency.emailUs')}</Text>
+          <Text style={[styles.contactDetail, { color: themeColors.textMuted }]}>support@loadbalbin.com</Text>
         </Pressable>
       </View>
 
       {/* 3. PLATFORM OPERATIONAL PROTOCOL */}
-      <View style={styles.protocolCard}>
+      <View style={[styles.protocolCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="shield-outline" size={18} color={theme.colors.accent} />
-          <Text style={styles.protocolTitle}>Fleet Dispatch Protocol</Text>
+          <Text style={[styles.protocolTitle, { color: themeColors.text }]}>{t('agency.dispatchProtocol')}</Text>
         </View>
         <Text style={styles.protocolText}>
           LoadBalbin enforces strict separation of agency dispatch and driver trip execution. Vehicle assignment must adhere to load capacity limits. Drivers are strictly prohibited from sharing credentials or operating unassigned vehicles.

@@ -10,15 +10,19 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Field, Notice, Screen } from "../../components/Phase12UI";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function OTPScreen({ navigation, route }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = () => {
     if (!otp.trim() || otp.trim().length < 4) {
-      setError("Enter the 4-digit verification code sent to your phone.");
+      setError(t("otp.errorLength"));
       return;
     }
     setError("");
@@ -42,33 +46,33 @@ export default function OTPScreen({ navigation, route }) {
           hitSlop={10}
           style={styles.backBtn}
         >
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
+          <Ionicons name="arrow-back" size={24} color={themeColors.text} />
         </Pressable>
 
-        <View style={styles.iconWrap}>
-          <Ionicons name="shield-checkmark-outline" size={36} color={colors.primary} />
+        <View style={[styles.iconWrap, { backgroundColor: themeColors.surfaceAlt }]}>
+          <Ionicons name="shield-checkmark-outline" size={36} color={themeColors.primary} />
         </View>
 
-        <Text style={styles.title}>Verification Code</Text>
-        <Text style={styles.subtitle}>
-          Enter the one-time password sent to your registered phone number.
+        <Text style={[styles.title, { color: themeColors.text }]}>{t("otp.title")}</Text>
+        <Text style={[styles.subtitle, { color: themeColors.textMuted }]}>
+          {t("otp.subtitle")}
         </Text>
 
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: themeColors.surface, borderColor: themeColors.line }]}>
           <Field
-            label="Verification Code (OTP)"
+            label={t("otp.fieldLabel")}
             value={otp}
             onChangeText={setOtp}
             keyboardType="number-pad"
             maxLength={6}
             placeholder="1234"
-            icon={<Ionicons name="key-outline" size={18} color={colors.textMuted} />}
+            icon={<Ionicons name="key-outline" size={18} color={themeColors.textMuted} />}
           />
 
           <Notice message={error} />
 
           <Button
-            title="Verify & Continue"
+            title={t("otp.verifyContinue")}
             loading={busy}
             onPress={submit}
             style={{ marginTop: 6 }}
@@ -78,7 +82,7 @@ export default function OTPScreen({ navigation, route }) {
             onPress={() => setOtp("")}
             style={{ alignSelf: "center", paddingTop: 8 }}
           >
-            <Text style={styles.resendText}>Didn't receive code? Resend</Text>
+            <Text style={[styles.resendText, { color: themeColors.primary }]}>{t("otp.resendPrompt")}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

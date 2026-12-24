@@ -18,6 +18,8 @@ import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import ConfirmationModal from '../components/ConfirmationModal';
 import systemSettingService from '../../../services/systemSettingService';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 const isValidModelName = (model, vehicleNumber) => {
   if (!model || typeof model !== 'string') return false;
@@ -813,41 +815,41 @@ export default function FleetTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
       {/* 1. FLEET STATS BAR */}
-      <View style={styles.metricsRow}>
+      <View style={[styles.metricsRow, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <View style={styles.metricItem}>
-          <Text style={styles.metricValue}>{vehicles.length}</Text>
-          <Text style={styles.metricLabel}>Total Fleet</Text>
+          <Text style={[styles.metricValue, { color: themeColors.text }]}>{vehicles.length}</Text>
+          <Text style={[styles.metricLabel, { color: themeColors.textMuted }]}>{t('agency.fleetVehicles')}</Text>
         </View>
-        <View style={styles.metricDivider} />
+        <View style={[styles.metricDivider, { backgroundColor: themeColors.border }]} />
         <View style={styles.metricItem}>
           <Text style={[styles.metricValue, { color: theme.colors.green }]}>{activeCount}</Text>
-          <Text style={styles.metricLabel}>Active</Text>
+          <Text style={[styles.metricLabel, { color: themeColors.textMuted }]}>{t('common.online')}</Text>
         </View>
-        <View style={styles.metricDivider} />
+        <View style={[styles.metricDivider, { backgroundColor: themeColors.border }]} />
         <View style={styles.metricItem}>
-          <Text style={[styles.metricValue, { color: theme.colors.primary }]}>{assignedCount}</Text>
-          <Text style={styles.metricLabel}>Assigned</Text>
+          <Text style={[styles.metricValue, { color: themeColors.primary }]}>{assignedCount}</Text>
+          <Text style={[styles.metricLabel, { color: themeColors.textMuted }]}>{t('driver.assignedVehicle')}</Text>
         </View>
-        <View style={styles.metricDivider} />
+        <View style={[styles.metricDivider, { backgroundColor: themeColors.border }]} />
         <View style={styles.metricItem}>
           <Text style={[styles.metricValue, { color: theme.colors.warning }]}>{availableCount}</Text>
-          <Text style={styles.metricLabel}>Available</Text>
+          <Text style={[styles.metricLabel, { color: themeColors.textMuted }]}>{t('agency.availableVehicles')}</Text>
         </View>
       </View>
 
       {/* 2. SEARCH & FILTER HEADER */}
-      <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={theme.colors.muted} />
+      <View style={[styles.searchBox, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
+        <Ionicons name="search" size={18} color={themeColors.textMuted} />
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search by number, model, driver..."
+          placeholder={t('agency.searchVehicles')}
           placeholderTextColor={theme.colors.muted}
           style={styles.searchInput}
         />

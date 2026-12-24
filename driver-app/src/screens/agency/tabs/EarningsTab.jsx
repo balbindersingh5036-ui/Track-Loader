@@ -11,6 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../components/AgencyTheme';
 import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function EarningsTab({
   bookings = [],
@@ -19,6 +21,8 @@ export default function EarningsTab({
   onRefresh,
   onSelectBooking
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [filterPeriod, setFilterPeriod] = useState('all'); // 'all' | 'month' | 'week'
 
   // Completed bookings
@@ -62,7 +66,7 @@ export default function EarningsTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -70,51 +74,51 @@ export default function EarningsTab({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.colors.primary}
-            colors={[theme.colors.primary]}
+            tintColor={themeColors.primary}
+            colors={[themeColors.primary]}
           />
         ) : undefined
       }
     >
       {/* 1. HERO EARNINGS / ORDER VOLUME CARD */}
-      <View style={styles.heroCard}>
+      <View style={[styles.heroCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <View style={styles.heroHeader}>
           <View style={styles.heroIconBubble}>
             <Ionicons name="wallet" size={24} color={theme.colors.green} />
           </View>
           <View style={styles.badgeContainer}>
-            <Text style={styles.heroBadgeText}>Completed Volume</Text>
+            <Text style={styles.heroBadgeText}>{t('agency.completedVolume')}</Text>
           </View>
         </View>
 
-        <Text style={styles.heroAmount}>
+        <Text style={[styles.heroAmount, { color: themeColors.text }]}>
           ₹{totalVolume.toLocaleString('en-IN')}
         </Text>
-        <Text style={styles.heroSubtitle}>
-          Gross order value from {filteredBookings.length} completed trip{filteredBookings.length === 1 ? '' : 's'}
+        <Text style={[styles.heroSubtitle, { color: themeColors.textMuted }]}>
+          {t('agency.grossOrderValue', { count: filteredBookings.length })}
         </Text>
 
-        <View style={styles.statsDivider} />
+        <View style={[styles.statsDivider, { backgroundColor: themeColors.border }]} />
 
         <View style={styles.statsGrid}>
           <View style={styles.statCol}>
-            <Text style={styles.statColLabel}>Completed Trips</Text>
-            <Text style={styles.statColValue}>{filteredBookings.length}</Text>
+            <Text style={[styles.statColLabel, { color: themeColors.textMuted }]}>{t('agency.completedTrips')}</Text>
+            <Text style={[styles.statColValue, { color: themeColors.text }]}>{filteredBookings.length}</Text>
           </View>
-          <View style={styles.statColBorder} />
+          <View style={[styles.statColBorder, { backgroundColor: themeColors.border }]} />
           <View style={styles.statCol}>
-            <Text style={styles.statColLabel}>Average Fare</Text>
-            <Text style={styles.statColValue}>₹{avgFare.toLocaleString('en-IN')}</Text>
+            <Text style={[styles.statColLabel, { color: themeColors.textMuted }]}>{t('agency.averageFare')}</Text>
+            <Text style={[styles.statColValue, { color: themeColors.text }]}>₹{avgFare.toLocaleString('en-IN')}</Text>
           </View>
         </View>
       </View>
 
       {/* 2. REGULATORY & PLATFORM DISCLAIMER */}
-      <View style={styles.disclaimerCard}>
+      <View style={[styles.disclaimerCard, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <Ionicons name="information-circle-outline" size={20} color={theme.colors.accent} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.disclaimerTitle}>Billing Volume Notice</Text>
-          <Text style={styles.disclaimerText}>
+          <Text style={[styles.disclaimerTitle, { color: themeColors.text }]}>Billing Volume Notice</Text>
+          <Text style={[styles.disclaimerText, { color: themeColors.textMuted }]}>
             Values displayed represent customer billing volumes completed by your fleet. Official driver commissions and platform fee reconciliations are disbursed through scheduled settlement cycles.
           </Text>
         </View>
@@ -122,23 +126,24 @@ export default function EarningsTab({
 
       {/* 3. TIME PERIOD FILTERS */}
       <View style={styles.filterSection}>
-        <Text style={styles.sectionTitle}>Trip History</Text>
+        <Text style={[styles.sectionTitle, { color: themeColors.text }]}>Trip History</Text>
         <View style={styles.filterChipsRow}>
           {[
-            { id: 'all', label: 'All Time' },
-            { id: 'month', label: 'This Month' },
-            { id: 'week', label: 'Last 7 Days' }
+            { id: 'all', label: t('agency.allTime') },
+            { id: 'month', label: t('agency.thisMonth') },
+            { id: 'week', label: t('agency.thisWeek') }
           ].map((chip) => {
             const active = filterPeriod === chip.id;
             return (
               <Pressable
                 key={chip.id}
                 onPress={() => setFilterPeriod(chip.id)}
-                style={[styles.filterChip, active && styles.filterChipActive]}
+                style={[styles.filterChip, { backgroundColor: themeColors.surface, borderColor: themeColors.border }, active && styles.filterChipActive]}
               >
                 <Text
                   style={[
                     styles.filterChipText,
+                    { color: themeColors.textMuted },
                     active && styles.filterChipTextActive
                   ]}
                 >
@@ -154,13 +159,9 @@ export default function EarningsTab({
       {filteredBookings.length === 0 ? (
         <EmptyState
           icon="receipt-outline"
-          title="No Completed Trips"
-          description={
-            filterPeriod === 'all'
-              ? 'No trips have been completed by your drivers yet. When drivers finish bookings, they will appear here.'
-              : 'No completed trips found for the selected time filter.'
-          }
-          actionLabel={filterPeriod !== 'all' ? 'Show All Trips' : undefined}
+          title={t('agency.noEarningsTitle')}
+          description={t('agency.noEarningsDetail')}
+          actionLabel={filterPeriod !== 'all' ? t('agency.allTime') : undefined}
           onAction={filterPeriod !== 'all' ? () => setFilterPeriod('all') : undefined}
         />
       ) : (

@@ -7,8 +7,12 @@ import { subscribeToNotifications } from "../../services/socketService";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { Button, Card, Empty, Heading, Loading, Notice, Screen } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 
 export default function NotificationScreen() {
+  const { colors: themeColors } = useAppTheme();
+  const { t } = useLanguage();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [enabled, setEnabled] = useState(true);
@@ -82,9 +86,9 @@ export default function NotificationScreen() {
       }}
     >
       <Heading
-        title="Notifications"
+        title={t("headers.notifications")}
         subtitle={
-          unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? "s" : ""}` : "All caught up"
+          unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? "s" : ""}` : t("common.done")
         }
         right={
           unreadCount > 0 && enabled ? (

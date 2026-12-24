@@ -3,25 +3,29 @@ import { Text, View, StyleSheet, ActivityIndicator } from "react-native";
 import { Button, Notice } from "../../components/Phase12UI";
 import LoadBalbinLogo from "../../components/LoadBalbinLogo";
 import { colors } from "../../theme/theme";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 export default function SplashScreen({ error, onRetry, onSignOut }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: themeColors.background }]}>
       <View style={styles.logoWrap}>
         <LoadBalbinLogo width={220} height={180} centered resizeMode="contain" />
       </View>
       <View style={styles.taglineWrap}>
-        <Text style={styles.tagline}>Move goods with confidence.</Text>
+        <Text style={[styles.tagline, { color: themeColors.textMuted }]}>{t("splash.tagline")}</Text>
       </View>
 
       <View style={styles.footer}>
         {error ? (
           <View style={styles.errorBox}>
             <Notice message={error} />
-            <Button title="Try Again" onPress={onRetry} style={{ marginTop: 12 }} />
+            <Button title={t("common.tryAgain")} onPress={onRetry} style={{ marginTop: 12 }} />
             {typeof onSignOut === "function" && (
               <Button
-                title="Go to Login"
+                title={t("splash.goToLogin")}
                 variant="outline"
                 onPress={onSignOut}
                 style={{ marginTop: 8 }}
@@ -29,7 +33,7 @@ export default function SplashScreen({ error, onRetry, onSignOut }) {
             )}
           </View>
         ) : (
-          <ActivityIndicator size="small" color={colors.primary} />
+          <ActivityIndicator size="small" color={themeColors.primary} />
         )}
       </View>
     </View>

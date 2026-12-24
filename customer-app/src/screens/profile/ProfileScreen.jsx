@@ -7,10 +7,14 @@ import { useAuth } from "../../store/AuthContext";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { Button, Card, Heading, Loading, Notice, Screen } from "../../components/Phase12UI";
 import { colors, shadows } from "../../theme/theme";
+import { useAppTheme } from "../../store/ThemeContext";
+import { useLanguage } from "../../store/LanguageContext";
 import { getOptimizedImageUrl } from "../../utils/imageOptimizer";
 
 export default function ProfileScreen({ navigation }) {
   const { signOut } = useAuth();
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [bookingSummary, setBookingSummary] = useState(null);
   const [summaryError, setSummaryError] = useState("");
@@ -48,14 +52,14 @@ export default function ProfileScreen({ navigation }) {
   if (loading) {
     return (
       <Screen>
-        <Loading label="Loading profile..." />
+        <Loading label={t("profile.loadingProfile")} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Heading title="My Account" subtitle="Manage your profile and transport stats." />
+      <Heading title={t("profile.title")} subtitle={t("profile.subtitle")} />
 
       {error ? <Notice message={error} /> : null}
 
@@ -64,21 +68,21 @@ export default function ProfileScreen({ navigation }) {
         <Card style={styles.userCard}>
           <View style={styles.userRow}>
             {profile.profileImage ? (
-              <Image source={{ uri: getOptimizedImageUrl(profile.profileImage, { width: 200, height: 200, crop: "fill" }) }} style={styles.avatarImg} />
+              <Image source={{ uri: getOptimizedImageUrl(profile.profileImage, { width: 200, height: 200, crop: "fill" }) }} style={[styles.avatarImg, { backgroundColor: colors.surfaceAlt }]} />
             ) : (
-              <View style={styles.avatarPlaceholder}>
+              <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surfaceAlt }]}>
                 <Ionicons name="person" size={32} color={colors.primary} />
               </View>
             )}
 
             <View style={{ flex: 1 }}>
-              <Text style={styles.userName}>{profile.name}</Text>
-              <Text style={styles.userPhone}>{profile.phone}</Text>
-              <Text style={styles.userEmail}>{profile.email || "No email added"}</Text>
+              <Text style={[styles.userName, { color: colors.text }]}>{profile.name}</Text>
+              <Text style={[styles.userPhone, { color: colors.textMuted }]}>{profile.phone}</Text>
+              <Text style={[styles.userEmail, { color: colors.textLight }]}>{profile.email || t("profile.noEmail")}</Text>
             </View>
 
             <Pressable
-              style={styles.editIconBtn}
+              style={[styles.editIconBtn, { backgroundColor: colors.primarySoft }]}
               onPress={() => navigation.navigate("EditProfile", { profile })}
             >
               <Ionicons name="create-outline" size={18} color={colors.primary} />
@@ -90,46 +94,46 @@ export default function ProfileScreen({ navigation }) {
       {/* BOOKINGS SUMMARY STATS GRID */}
       {bookingSummary ? (
         <Card>
-          <Text style={styles.cardHeaderTitle}>Transport Activity Summary</Text>
+          <Text style={[styles.cardHeaderTitle, { color: colors.text }]}>{t("profile.activitySummary")}</Text>
           <View style={styles.statsGrid}>
-            <View style={styles.statBox}>
-              <Text style={styles.statNumber}>{bookingSummary.totalBookings || 0}</Text>
-              <Text style={styles.statLabel}>Total Trips</Text>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
+              <Text style={[styles.statNumber, { color: colors.text }]}>{bookingSummary.totalBookings || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.totalTrips")}</Text>
             </View>
 
-            <View style={styles.statBox}>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.statNumber, { color: colors.warningText }]}>
                 {bookingSummary.pendingBookings || 0}
               </Text>
-              <Text style={styles.statLabel}>Pending</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.pending")}</Text>
             </View>
 
-            <View style={styles.statBox}>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.statNumber, { color: colors.infoText }]}>
                 {bookingSummary.acceptedBookings || 0}
               </Text>
-              <Text style={styles.statLabel}>Accepted</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.accepted")}</Text>
             </View>
 
-            <View style={styles.statBox}>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.statNumber, { color: colors.primary }]}>
                 {bookingSummary.inProgressBookings || 0}
               </Text>
-              <Text style={styles.statLabel}>Ongoing</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.ongoing")}</Text>
             </View>
 
-            <View style={styles.statBox}>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.statNumber, { color: colors.successText }]}>
                 {bookingSummary.completedBookings || 0}
               </Text>
-              <Text style={styles.statLabel}>Completed</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.completed")}</Text>
             </View>
 
-            <View style={styles.statBox}>
+            <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.statNumber, { color: colors.dangerText }]}>
                 {bookingSummary.cancelledBookings || 0}
               </Text>
-              <Text style={styles.statLabel}>Cancelled</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>{t("profile.cancelled")}</Text>
             </View>
           </View>
         </Card>
@@ -143,42 +147,45 @@ export default function ProfileScreen({ navigation }) {
           style={styles.menuRow}
           onPress={() => navigation.navigate("EditProfile", { profile })}
         >
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>
             <Ionicons name="person-outline" size={18} color={colors.primary} />
           </View>
-          <Text style={styles.menuTitle}>Edit Profile & Password</Text>
+          <Text style={[styles.menuTitle, { color: colors.text }]}>{t("settings.editProfile")}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
         <Pressable
           style={styles.menuRow}
           onPress={() => navigation.navigate("Support")}
         >
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>
             <Ionicons name="headset-outline" size={18} color={colors.primary} />
           </View>
-          <Text style={styles.menuTitle}>Support & Complaints</Text>
+          <Text style={[styles.menuTitle, { color: colors.text }]}>{t("settings.supportTitle")}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
         <Pressable
           style={styles.menuRow}
           onPress={() => navigation.navigate("Settings")}
         >
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>
             <Ionicons name="settings-outline" size={18} color={colors.primary} />
           </View>
-          <Text style={styles.menuTitle}>Settings & Privacy</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuTitle, { color: colors.text }]}>{t("profile.settingsTitle")}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>{t("profile.settingsSub")}</Text>
+          </View>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
       </Card>
 
       <Button
-        title="Sign Out"
+        title={t("common.signOut")}
         secondary
         icon={<Ionicons name="log-out-outline" size={16} color={colors.primary} />}
         onPress={signOut}

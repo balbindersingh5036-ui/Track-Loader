@@ -14,6 +14,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import authService from '../../services/authService';
 import agencyService from '../../services/agencyService';
 import LoadBalbinLogo from '../../components/LoadBalbinLogo';
+import { useLanguage } from '../../store/LanguageContext';
+import { useAppTheme } from '../../store/ThemeContext';
 
 const colors = {
   ink: '#FFFFFF',
@@ -49,6 +51,8 @@ const errorMessage = (error) =>
   error?.response?.data?.message || error?.message || 'The request could not be completed.';
 
 export default function AgencyRegistrationScreen({ onCancel, onRegistered }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [ownerName, setOwnerName] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -148,46 +152,46 @@ export default function AgencyRegistrationScreen({ onCancel, onRegistered }) {
 
   const field = (label, value, setValue, options = {}) => (
     <View style={{ gap: 6 }}>
-      <Text style={{ color: colors.ink, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: themeColors.text, fontWeight: '700' }}>{label}</Text>
       <TextInput
         value={value}
         onChangeText={setValue}
         placeholder={options.placeholder || label}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={themeColors.textMuted}
         keyboardType={options.keyboardType || 'default'}
         autoCapitalize={options.autoCapitalize || 'sentences'}
         secureTextEntry={Boolean(options.secureTextEntry)}
         multiline={Boolean(options.multiline)}
-        style={[inputStyle, options.multiline ? { minHeight: 76, textAlignVertical: 'top' } : null]}
+        style={[inputStyle, { color: themeColors.text, backgroundColor: themeColors.surfaceAlt || themeColors.card, borderColor: themeColors.border }, options.multiline ? { minHeight: 76, textAlignVertical: 'top' } : null]}
       />
     </View>
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.bg || themeColors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-          <View style={{ backgroundColor: colors.surface, padding: 20, borderRadius: 16, gap: 14, borderColor: colors.border, borderWidth: 1 }}>
+          <View style={{ backgroundColor: themeColors.surface, padding: 20, borderRadius: 16, gap: 14, borderColor: themeColors.border, borderWidth: 1 }}>
             <LoadBalbinLogo width={180} height={50} style={{ alignSelf: 'center', marginBottom: 12 }} />
-            <Text style={{ fontSize: 24, fontWeight: '800', color: colors.ink }}>Agency Owner registration</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>
-              The owner account and agency will be registered separately. Owner Aadhaar is required; other agency documents are optional. All submitted documents remain pending Super Admin review.
+            <Text style={{ fontSize: 24, fontWeight: '800', color: themeColors.text }}>{t('registration.agencyTitle')}</Text>
+            <Text style={{ color: themeColors.textMuted, fontSize: 13, lineHeight: 19 }}>
+              {t('registration.agencySubtitle')}
             </Text>
 
-            <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 4 }}>OWNER ACCOUNT</Text>
-            {field('Owner full name', ownerName, setOwnerName)}
-            {field('Owner phone', ownerPhone, setOwnerPhone, { keyboardType: 'phone-pad' })}
-            {field('Owner email (optional)', ownerEmail, setOwnerEmail, { keyboardType: 'email-address', autoCapitalize: 'none' })}
-            {!accountToken ? field('Password (minimum 6 characters)', password, setPassword, { secureTextEntry: true, autoCapitalize: 'none' }) : (
-              <Text style={{ color: colors.primary, fontSize: 12 }}>Owner account created. Complete the agency application to finish registration.</Text>
+            <Text style={{ color: themeColors.primary, fontWeight: '800', marginTop: 4 }}>{t('agency.agencyProfile')}</Text>
+            {field(t('registration.ownerName'), ownerName, setOwnerName)}
+            {field(t('registration.ownerPhone'), ownerPhone, setOwnerPhone, { keyboardType: 'phone-pad' })}
+            {field(t('registration.ownerEmail'), ownerEmail, setOwnerEmail, { keyboardType: 'email-address', autoCapitalize: 'none' })}
+            {!accountToken ? field(t('registration.passwordMin'), password, setPassword, { secureTextEntry: true, autoCapitalize: 'none' }) : (
+              <Text style={{ color: themeColors.primary, fontSize: 12 }}>Owner account created. Complete the agency application to finish registration.</Text>
             )}
 
-            <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 4 }}>AGENCY DETAILS</Text>
-            {field('Agency / business name', agencyName, setAgencyName)}
-            {field('Agency contact phone', agencyPhone, setAgencyPhone, { keyboardType: 'phone-pad' })}
-            {field('Agency email (optional)', agencyEmail, setAgencyEmail, { keyboardType: 'email-address', autoCapitalize: 'none' })}
-            {field('Business address', address, setAddress, { multiline: true })}
-            {field('City', city, setCity)}
+            <Text style={{ color: themeColors.primary, fontWeight: '800', marginTop: 4 }}>{t('registration.agencyTitle')}</Text>
+            {field(t('registration.agencyName'), agencyName, setAgencyName)}
+            {field(t('registration.agencyPhone'), agencyPhone, setAgencyPhone, { keyboardType: 'phone-pad' })}
+            {field(t('registration.agencyEmail'), agencyEmail, setAgencyEmail, { keyboardType: 'email-address', autoCapitalize: 'none' })}
+            {field(t('registration.address'), address, setAddress, { multiline: true })}
+            {field(t('registration.city'), city, setCity)}
 
             <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 4 }}>AGENCY KYC</Text>
             {agencyDocuments.map((document) => (

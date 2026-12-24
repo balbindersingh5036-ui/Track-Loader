@@ -20,6 +20,8 @@ import {
   canonicalizeServiceCategory
 } from "../../utils/vehicleDisplay";
 import EVBadge from "../../components/EVBadge";
+import { useLanguage } from "../../store/LanguageContext";
+import { useAppTheme } from "../../store/ThemeContext";
 
 const formatCategory = (category) => formatVehicleCategory(category);
 
@@ -51,6 +53,8 @@ const getValidRegistrationPlate = (vehicleNumber) => {
 };
 
 export default function VehicleSelectionScreen({ route, navigation }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [vehicles, setVehicles] = useState([]);
   const [selectedId, setSelectedId] = useState(route.params?.vehicleId || "");
   const [config, setConfig] = useState({});
@@ -308,36 +312,36 @@ export default function VehicleSelectionScreen({ route, navigation }) {
   return (
     <Screen>
       <Heading
-        title="Select Vehicle"
-        subtitle={isPassengerFlow ? "Choose a verified passenger vehicle for your journey." : "Choose a verified commercial vehicle for your transport request."}
+        title={t("vehicleSelection.title")}
+        subtitle={isPassengerFlow ? t("vehicleSelection.passengerSubtitle") : t("vehicleSelection.goodsSubtitle")}
       />
 
       {/* STEP INDICATOR */}
       <View style={styles.stepRow}>
         <View style={[styles.stepDot, styles.stepDotDone]}>
-          <Ionicons name="checkmark" size={14} color={colors.white} />
+          <Ionicons name="checkmark" size={14} color={themeColors.white} />
         </View>
-        <Text style={styles.stepLabelDone}>Location</Text>
+        <Text style={[styles.stepLabelDone, { color: themeColors.textMuted }]}>{t("goodsDetails.stepLocation")}</Text>
         <View style={[styles.stepLine, styles.stepLineDone]} />
         <View style={[styles.stepDot, styles.stepDotDone]}>
-          <Ionicons name="checkmark" size={14} color={colors.white} />
+          <Ionicons name="checkmark" size={14} color={themeColors.white} />
         </View>
-        <Text style={styles.stepLabelDone}>{isPassengerFlow ? "Ride" : "Goods"}</Text>
+        <Text style={[styles.stepLabelDone, { color: themeColors.textMuted }]}>{isPassengerFlow ? t("goodsDetails.stepRide") : t("goodsDetails.stepGoods")}</Text>
         <View style={[styles.stepLine, styles.stepLineDone]} />
         <View style={[styles.stepDot, styles.stepDotActive]}>
           <Text style={styles.stepNumActive}>3</Text>
         </View>
-        <Text style={styles.stepLabelActive}>Vehicle</Text>
+        <Text style={[styles.stepLabelActive, { color: themeColors.primary }]}>{t("goodsDetails.stepVehicle")}</Text>
       </View>
 
       {error ? <Notice message={error} /> : null}
 
       {/* COMPACT ROUTE SUMMARY CARD (No Map) */}
-      <View style={[styles.routeSummaryCard, shadows.soft]}>
+      <View style={[styles.routeSummaryCard, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}>
         <View style={styles.routeSummaryHeader}>
-          <Text style={styles.routeSummaryTitle}>Route Summary</Text>
+          <Text style={[styles.routeSummaryTitle, { color: themeColors.text }]}>{t("vehicleSelection.routeSummary")}</Text>
           <Pressable
-            style={styles.editRouteBtn}
+            style={[styles.editRouteBtn, { backgroundColor: themeColors.surfaceAlt }]}
             onPress={() =>
               navigation.navigate("BookingLocation", {
                 ...route.params,
@@ -346,47 +350,47 @@ export default function VehicleSelectionScreen({ route, navigation }) {
               })
             }
           >
-            <Ionicons name="create-outline" size={14} color={colors.primary} />
-            <Text style={styles.editRouteText}>Edit</Text>
+            <Ionicons name="create-outline" size={14} color={themeColors.primary} />
+            <Text style={[styles.editRouteText, { color: themeColors.primary }]}>{t("vehicleSelection.edit")}</Text>
           </Pressable>
         </View>
 
         <View style={styles.routeAddressList}>
           <View style={styles.routeAddressRow}>
             <View style={styles.routeDotPickup} />
-            <Text style={styles.routeAddressText} numberOfLines={1}>
-              {route.params?.pickup?.address || "Pickup Location"}
+            <Text style={[styles.routeAddressText, { color: themeColors.text }]} numberOfLines={1}>
+              {route.params?.pickup?.address || t("booking.pickupLocation")}
             </Text>
           </View>
           <View style={styles.routeAddressRow}>
-            <Ionicons name="location" size={13} color={colors.danger} />
-            <Text style={styles.routeAddressText} numberOfLines={1}>
-              {route.params?.drop?.address || "Drop Location"}
+            <Ionicons name="location" size={13} color={themeColors.danger} />
+            <Text style={[styles.routeAddressText, { color: themeColors.text }]} numberOfLines={1}>
+              {route.params?.drop?.address || t("booking.dropLocation")}
             </Text>
           </View>
         </View>
 
         {distanceKm ? (
-          <View style={styles.metricsBanner}>
+          <View style={[styles.metricsBanner, { backgroundColor: themeColors.surfaceAlt }]}>
             <View style={styles.metricItem}>
-              <Ionicons name="navigate-outline" size={15} color={colors.primary} />
-              <Text style={styles.metricText}>
-                Distance: <Text style={styles.metricBold}>{distanceKm} km</Text>
+              <Ionicons name="navigate-outline" size={15} color={themeColors.primary} />
+              <Text style={[styles.metricText, { color: themeColors.textMuted }]}>
+                {t("location.distance")} <Text style={[styles.metricBold, { color: themeColors.text }]}>{distanceKm} {t("common.km")}</Text>
               </Text>
             </View>
-            <View style={styles.metricDivider} />
+            <View style={[styles.metricDivider, { backgroundColor: themeColors.line }]} />
             {isPassengerFlow ? (
               <View style={styles.metricItem}>
-                <Ionicons name="people-outline" size={15} color={colors.primary} />
-                <Text style={styles.metricText}>
-                  Passengers: <Text style={styles.metricBold}>{passengerCount} Person{passengerCount > 1 ? "s" : ""}</Text>
+                <Ionicons name="people-outline" size={15} color={themeColors.primary} />
+                <Text style={[styles.metricText, { color: themeColors.textMuted }]}>
+                  {t("goodsDetails.passengerCountLabel")}: <Text style={[styles.metricBold, { color: themeColors.text }]}>{passengerCount} {t("vehicleList.passengers")}</Text>
                 </Text>
               </View>
             ) : (
               <View style={styles.metricItem}>
-                <Ionicons name="cube-outline" size={15} color={colors.primary} />
-                <Text style={styles.metricText}>
-                  Cargo: <Text style={styles.metricBold}>{weightObj?.value} {weightObj?.unit}</Text>
+                <Ionicons name="cube-outline" size={15} color={themeColors.primary} />
+                <Text style={[styles.metricText, { color: themeColors.textMuted }]}>
+                  {t("goodsDetails.stepGoods")}: <Text style={[styles.metricBold, { color: themeColors.text }]}>{weightObj?.value} {weightObj?.unit}</Text>
                 </Text>
               </View>
             )}
@@ -394,7 +398,7 @@ export default function VehicleSelectionScreen({ route, navigation }) {
         ) : (
           <Notice
             type="error"
-            message="Road distance is 0 or could not be determined. Tap Edit above to re-select your pickup and drop locations."
+            message={t("confirmBooking.zeroDistanceError")}
           />
         )}
       </View>
@@ -412,9 +416,13 @@ export default function VehicleSelectionScreen({ route, navigation }) {
               <Pressable
                 key={tab.key}
                 onPress={() => setCategoryFilter(tab.key)}
-                style={[styles.categoryTab, active && styles.categoryTabActive]}
+                style={[
+                  styles.categoryTab,
+                  { backgroundColor: themeColors.surface, borderColor: themeColors.line },
+                  active && styles.categoryTabActive
+                ]}
               >
-                <Text style={[styles.categoryTabText, active && styles.categoryTabTextActive]}>
+                <Text style={[styles.categoryTabText, { color: themeColors.textMuted }, active && styles.categoryTabTextActive]}>
                   {tab.label}
                 </Text>
               </Pressable>
@@ -424,18 +432,18 @@ export default function VehicleSelectionScreen({ route, navigation }) {
       </View>
 
       {loading ? (
-        <Loading label="Finding available vehicles..." />
+        <Loading label={t("vehicleSelection.findingVehicles")} />
       ) : (
         <View style={styles.list}>
           {cargoCompatibleVehicles.length === 0 ? (
-            <View style={[styles.emptyCard, shadows.soft]}>
+            <View style={[styles.emptyCard, { backgroundColor: themeColors.surface, borderColor: themeColors.line }, shadows.soft]}>
               <MaterialCommunityIcons
                 name={isPassengerFlow ? "account-alert-outline" : "truck-alert-outline"}
                 size={44}
-                color={colors.textLight}
+                color={themeColors.textLight}
               />
-              <Text style={styles.emptyTitle}>
-                {isPassengerFlow ? "No Matching Passenger Vehicles Available" : "No Matching Vehicles Available"}
+              <Text style={[styles.emptyTitle, { color: themeColors.text }]}>
+                {isPassengerFlow ? t("vehicleSelection.noPassengerTitle") : t("vehicleSelection.noGoodsTitle")}
               </Text>
               <Text style={styles.emptySubtitle}>
                 {isPassengerFlow
@@ -467,8 +475,9 @@ export default function VehicleSelectionScreen({ route, navigation }) {
                   key={vehicle._id}
                   style={[
                     styles.vehicleCard,
+                    { backgroundColor: themeColors.surface, borderColor: themeColors.line },
                     shadows.soft,
-                    isSelected && styles.selectedVehicleCard
+                    isSelected && [styles.selectedVehicleCard, { borderColor: themeColors.primary, backgroundColor: themeColors.surfaceAlt }]
                   ]}
                   onPress={() => setSelectedId(vehicle._id)}
                   accessibilityRole="radio"
@@ -502,7 +511,7 @@ export default function VehicleSelectionScreen({ route, navigation }) {
 
                     <View style={styles.metaContainer}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <Text style={styles.vehicleModelText} numberOfLines={1}>
+                        <Text style={[styles.vehicleModelText, { color: themeColors.text }]} numberOfLines={1}>
                           {displayName}
                         </Text>
                         <EVBadge vehicle={vehicle} size="small" />
@@ -574,29 +583,29 @@ export default function VehicleSelectionScreen({ route, navigation }) {
                         </View>
                       ) : estimatedFare != null ? (
                         <View style={styles.fareContainer}>
-                          <Text style={styles.fareAmountText}>₹{estimatedFare.toFixed(2)}</Text>
-                          <Text style={styles.fareEstLabel}>Est. Total</Text>
+                          <Text style={[styles.fareAmountText, { color: themeColors.text }]}>₹{estimatedFare.toFixed(2)}</Text>
+                          <Text style={[styles.fareEstLabel, { color: themeColors.textMuted }]}>{t("vehicleSelection.estTotal")}</Text>
                         </View>
                       ) : (
                         <View style={styles.fareUnavailableContainer}>
-                          <Text style={styles.fareUnavailableText}>Fare unavailable</Text>
+                          <Text style={[styles.fareUnavailableText, { color: themeColors.textMuted }]}>{t("vehicleSelection.fareUnavailable")}</Text>
                         </View>
                       )}
                     </View>
                   </View>
 
-                  <View style={styles.cardFooter}>
+                  <View style={[styles.cardFooter, { borderTopColor: themeColors.lineLight }]}>
                     <View style={styles.statusPill}>
                       <View style={styles.statusDot} />
-                      <Text style={styles.statusPillText}>
-                        {isInstant ? "Ready for Immediate Dispatch" : "Available for Schedule"}
+                      <Text style={[styles.statusPillText, { color: themeColors.textMuted }]}>
+                        {isInstant ? t("vehicleSelection.readyImmediate") : t("vehicleSelection.availableSchedule")}
                       </Text>
                     </View>
 
                     {isSelected ? (
-                      <Text style={styles.selectedBadgeText}>Selected</Text>
+                      <Text style={[styles.selectedBadgeText, { color: themeColors.primary }]}>{t("vehicleSelection.selected")}</Text>
                     ) : (
-                      <Text style={styles.tapToSelectText}>Tap to select</Text>
+                      <Text style={[styles.tapToSelectText, { color: themeColors.textMuted }]}>{t("vehicleSelection.tapToSelect")}</Text>
                     )}
                   </View>
                 </Pressable>
@@ -608,7 +617,7 @@ export default function VehicleSelectionScreen({ route, navigation }) {
 
       {!loading && cargoCompatibleVehicles.length > 0 ? (
         <Button
-          title="Review & Confirm Booking"
+          title={t("vehicleSelection.reviewConfirmBtn")}
           onPress={continueToConfirm}
           style={{ marginTop: 16 }}
         />

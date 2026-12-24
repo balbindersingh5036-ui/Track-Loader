@@ -18,6 +18,8 @@ import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import ConfirmationModal from '../components/ConfirmationModal';
 import agencyService from '../../../services/agencyService';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function DriversTab({
   drivers = [],
@@ -32,6 +34,8 @@ export default function DriversTab({
   onCloseRegisterModal,
   onOpenRegisterModal
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [activeSegment, setActiveSegment] = useState('roster'); // 'roster' | 'requests'
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'verified' | 'pending'
@@ -233,13 +237,13 @@ export default function DriversTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
       {/* 1. TOP SEGMENTED CONTROL */}
-      <View style={styles.segmentContainer}>
+      <View style={[styles.segmentContainer, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
         <Pressable
           onPress={() => setActiveSegment('roster')}
           style={[styles.segmentBtn, activeSegment === 'roster' && styles.segmentBtnActive]}
@@ -247,15 +251,16 @@ export default function DriversTab({
           <Ionicons
             name="people"
             size={16}
-            color={activeSegment === 'roster' ? '#FFFFFF' : theme.colors.muted}
+            color={activeSegment === 'roster' ? '#FFFFFF' : themeColors.textMuted}
           />
           <Text
             style={[
               styles.segmentText,
+              { color: themeColors.textMuted },
               activeSegment === 'roster' && styles.segmentTextActive
             ]}
           >
-            Driver Roster ({drivers.length})
+            {t('agency.driverRoster')} ({drivers.length})
           </Text>
         </Pressable>
 
@@ -266,7 +271,7 @@ export default function DriversTab({
           <Ionicons
             name="git-pull-request"
             size={16}
-            color={activeSegment === 'requests' ? '#FFFFFF' : theme.colors.muted}
+            color={activeSegment === 'requests' ? '#FFFFFF' : themeColors.textMuted}
           />
           <Text
             style={[

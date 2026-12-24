@@ -11,6 +11,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../components/AgencyTheme';
 import EmptyState from '../components/EmptyState';
+import { useLanguage } from '../../../store/LanguageContext';
+import { useAppTheme } from '../../../store/ThemeContext';
 
 export default function NotificationsTab({
   notifications = [],
@@ -22,6 +24,8 @@ export default function NotificationsTab({
   onMarkAllAsRead,
   onSelectNotification
 }) {
+  const { t } = useLanguage();
+  const { colors: themeColors } = useAppTheme();
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
   const [markingAll, setMarkingAll] = useState(false);
 
@@ -80,7 +84,7 @@ export default function NotificationsTab({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: themeColors.bg || themeColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -88,8 +92,8 @@ export default function NotificationsTab({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.colors.primary}
-            colors={[theme.colors.primary]}
+            tintColor={themeColors.primary}
+            colors={[themeColors.primary]}
           />
         ) : undefined
       }
@@ -99,29 +103,31 @@ export default function NotificationsTab({
         <View style={styles.chipsRow}>
           <Pressable
             onPress={() => setFilter('all')}
-            style={[styles.filterChip, filter === 'all' && styles.filterChipActive]}
+            style={[styles.filterChip, { backgroundColor: themeColors.surface, borderColor: themeColors.border }, filter === 'all' && styles.filterChipActive]}
           >
             <Text
               style={[
                 styles.filterChipText,
+                { color: themeColors.textMuted },
                 filter === 'all' && styles.filterChipTextActive
               ]}
             >
-              All ({notifications.length})
+              {t('agency.allTab')} ({notifications.length})
             </Text>
           </Pressable>
 
           <Pressable
             onPress={() => setFilter('unread')}
-            style={[styles.filterChip, filter === 'unread' && styles.filterChipActive]}
+            style={[styles.filterChip, { backgroundColor: themeColors.surface, borderColor: themeColors.border }, filter === 'unread' && styles.filterChipActive]}
           >
             <Text
               style={[
                 styles.filterChipText,
+                { color: themeColors.textMuted },
                 filter === 'unread' && styles.filterChipTextActive
               ]}
             >
-              Unread ({unreadCount})
+              {t('agency.unreadTab')} ({unreadCount})
             </Text>
           </Pressable>
         </View>
@@ -136,9 +142,9 @@ export default function NotificationsTab({
             ]}
           >
             {markingAll ? (
-              <ActivityIndicator size="small" color={theme.colors.primary} />
+              <ActivityIndicator size="small" color={themeColors.primary} />
             ) : (
-              <Text style={styles.markAllText}>Mark all read</Text>
+              <Text style={[styles.markAllText, { color: themeColors.primary }]}>{t('agency.markAllRead')}</Text>
             )}
           </Pressable>
         )}
@@ -148,13 +154,9 @@ export default function NotificationsTab({
       {filteredNotifications.length === 0 ? (
         <EmptyState
           icon="notifications-off-outline"
-          title={filter === 'unread' ? 'No Unread Alerts' : 'No Notifications'}
-          description={
-            filter === 'unread'
-              ? 'You have caught up with all dispatch and driver notifications.'
-              : 'Important announcements, driver joining requests, and dispatch notices will show here.'
-          }
-          actionLabel={filter === 'unread' ? 'View All' : undefined}
+          title={t('agency.noNotificationsTitle')}
+          description={t('agency.noNotificationsDetail')}
+          actionLabel={filter === 'unread' ? t('common.viewAll') : undefined}
           onAction={filter === 'unread' ? () => setFilter('all') : undefined}
         />
       ) : (
